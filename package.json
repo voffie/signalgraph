@@ -19,6 +19,7 @@
     "@babel/plugin-transform-modules-commonjs": "^8.0.1",
     "@changesets/changelog-github": "1.0.1",
     "@changesets/cli": "3.0.3",
+    "@cloudflare/oxlint-config": "0.2.0",
     "@effect/tsgo": "^0.51.0",
     "@effect/vitest": "^4.1.5",
     "@oxlint/plugins": "^1.86.0",
@@ -28,6 +29,7 @@
     "effect": "^4.1.5",
     "oxfmt": "^0.72.0",
     "oxlint": "^1.86.0",
+    "tsrs": "7.1.0-beta.tsrs3",
     "typescript": "^7.0.2",
     "vite": "^8.3.2",
     "vitest": "^5.0.3"

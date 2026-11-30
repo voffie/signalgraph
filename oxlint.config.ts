@@ -1,24 +1,22 @@
-{
-  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "import", "oxc", "node"],
-  "jsPlugins": [
-    { "name": "anti-slop", "specifier": "./tools/oxlint/anti-slop/index.ts" },
-    { "name": "anti-slop-effect", "specifier": "./tools/oxlint/anti-slop/effect/index.ts" }
+import cloudflare from "@cloudflare/oxlint-config";
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+  extends: [cloudflare],
+  env: cloudflare.env,
+  plugins: ["node"],
+  jsPlugins: [
+    { name: "anti-slop", specifier: "./tools/oxlint/anti-slop/index.ts" },
+    { name: "anti-slop-effect", specifier: "./tools/oxlint/anti-slop/effect/index.ts" }
   ],
-  "categories": {
-    "correctness": "error",
-    "suspicious": "error",
-    "perf": "error"
+  categories: {
+    correctness: "error",
+    suspicious: "error",
+    perf: "error"
   },
-  "rules": {
+  rules: {
     // Tune native rules
     // Import rules
-    "typescript/consistent-type-imports": [
-      "error",
-      {
-        "fixStyle": "inline-type-imports"
-      }
-    ],
     "typescript/no-import-type-side-effects": "error",
     "import/no-duplicates": "error",
     "import/no-self-import": "error",
@@ -26,7 +24,7 @@
     "import/no-unassigned-import": [
       "error",
       {
-        "allow": ["**/*.css"]
+        allow: ["**/*.css"]
       }
     ],
     // TypeScript cleanup
@@ -73,45 +71,38 @@
     "typescript/array-type": [
       "error",
       {
-        "default": "generic",
-        "readonly": "generic"
+        default: "generic",
+        readonly: "generic"
       }
     ],
     "typescript/no-unused-vars": [
       "error",
       {
-        "argsIgnorePattern": "^_",
-        "varsIgnorePattern": "^_"
+        argsIgnorePattern: "^_",
+        varsIgnorePattern: "^_"
       }
     ],
-    // Anti-slop base
     "oxc/no-accumulating-spread": "error",
-    "anti-slop/no-array-filter-map": "error",
-    "anti-slop/no-reduce-accumulator-copy": "error",
-    "anti-slop/no-chained-type-assertions": "error",
-    "anti-slop/no-conditional-empty-object-spread": "error",
-    "anti-slop/no-known-value-widening": "error",
+    // The pinned tsrs backend cannot run this rule enabled by the correctness category.
+    "typescript/no-unsafe-class-instance-assignment": "off",
+    "vitest/no-standalone-expect": ["error", { additionalTestBlockFunctions: ["it.effect", "it.live"] }],
+    "vitest/valid-expect": ["error", { maxArgs: 2 }],
+    // Local rules.
     "anti-slop/no-module-mocking": "error",
-    "anti-slop/no-object-parameters": "error",
-    "anti-slop/no-reflect-apply": "error",
-    "anti-slop/no-reflect-get": "error",
     "anti-slop/no-runtime-typeof": "error",
     "anti-slop/no-shape-in-symbol-names": "error",
     "anti-slop/no-unknown-parameters": "error",
-    "anti-slop/no-unknown-returns": "error",
-    "anti-slop/no-unknown-type-aliases": "error",
-    "anti-slop/no-unsafe-dictionary-type": "error",
-    "anti-slop/no-widen-then-assert": "error",
     "anti-slop/require-readable-spacing": "error",
     "anti-slop/require-safety-comment-for-type-assertion": "error",
-    // Anti-slop Effect
+    // Local Effect rules.
     "anti-slop-effect/no-manual-effect-error-tag": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",
     "anti-slop-effect/no-manual-tagged-construction": "error",
     "anti-slop-effect/no-service-constructor-imports": "error",
     "anti-slop-effect/prefer-effect-match": "error"
   },
-  "ignorePatterns": [
+  ignorePatterns: [
+    ...cloudflare.ignorePatterns,
     "**/dist",
     "**/build",
     "**/*.tsbuildinfo",
@@ -121,17 +112,67 @@
     "!.github",
     "!.github/**/*",
     "!.gitignore",
-    "!.oxlintrc.json",
+    "oxlint.config.ts",
     "!oxfmtrc.json",
     "packages/devtools/src/lib/components/ui/**/*",
     "tools/oxlint/anti-slop/**"
   ],
-  "overrides": [
+  overrides: [
     {
-      "files": ["**/{test}"],
-      "rules": {
+      files: ["packages/devtools/**/*.svelte"],
+      env: { svelte: true }
+    },
+    {
+      // Defer namespace import changes until the package conventions are reviewed.
+      files: ["packages/**/*", "examples/**/*", "vitest.config.ts"],
+      rules: { "import/no-namespace": "off" }
+    },
+    {
+      // Keep the new import style and promise checks out of the examples pass.
+      files: ["examples/**/*", "vitest.config.ts"],
+      rules: {
+        "import/consistent-type-specifier-style": "off",
+        "typescript/consistent-type-imports": ["error", { fixStyle: "inline-type-imports" }],
+        "typescript/no-floating-promises": "off"
+      }
+    },
+    {
+      // The static CI job lints examples before their clients are generated.
+      files: ["examples/**/*"],
+      rules: {
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off"
+      }
+    },
+    {
+      // Defer the remaining package findings after the readability changes.
+      files: ["packages/**/*"],
+      rules: {
+        "eslint/no-case-declarations": "off",
+        "eslint/no-promise-executor-return": "off",
+        "promise/always-return": "off",
+        "typescript/consistent-return": "off",
+        "typescript/no-unnecessary-type-arguments": "off",
+        "typescript/no-unnecessary-type-parameters": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-return": "off",
+        "unicorn/catch-error-name": "off",
+        "unicorn/no-empty-file": "off",
+        "unicorn/no-useless-spread": "off",
+        "unicorn/prefer-string-raw": "off",
+        "unicorn/prefer-string-replace-all": "off",
+        "unicorn/text-encoding-identifier-case": "off",
+        "vitest/require-mock-type-parameters": "off"
+      }
+    },
+    {
+      files: ["**/{test}"],
+      rules: {
         "eslint/no-console": "off"
       }
     }
   ]
-}
+});

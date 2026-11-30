@@ -2,10 +2,12 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "@effect/vi
 import { RabbitMQBroker } from "@signalgraph/adapter-rabbitmq";
 import { RabbitMQContainer } from "@testcontainers/rabbitmq";
 import type { StartedRabbitMQContainer } from "@testcontainers/rabbitmq";
-import * as amqp from "amqplib";
+import { connect as connectAmqp } from "amqplib";
+import type { ConsumeMessage } from "amqplib";
 import { Effect, Deferred, Option, Schema, Exit } from "effect";
-import * as Broker from "signalgraph/broker";
-import * as Runtime from "signalgraph/runtime";
+import { Broker } from "signalgraph/broker";
+import { createClient } from "signalgraph/runtime";
+import type { MessageMetadata } from "signalgraph/runtime";
 
 import type { OrderCreatedPayload } from "./fixtures/generated.ts";
 import { Analytics, Billing, OrderCreated } from "./fixtures/schema.ts";
@@ -37,7 +39,7 @@ async function getExistingQueues(container: StartedRabbitMQContainer): Promise<A
 }
 
 async function getQueueMessageCount(container: StartedRabbitMQContainer, queue: string): Promise<number> {
-  const connection = await amqp.connect(container.getAmqpUrl());
+  const connection = await connectAmqp(container.getAmqpUrl());
 
   try {
     const channel = await connection.createChannel();
@@ -116,7 +118,7 @@ describe("RabbitMQBroker", () => {
 
   afterEach(async () => {
     const queues = await getExistingQueues(rabbitmq);
-    const connection = await amqp.connect(rabbitmq.getAmqpUrl());
+    const connection = await connectAmqp(rabbitmq.getAmqpUrl());
 
     try {
       await Promise.all(
@@ -143,13 +145,13 @@ describe("RabbitMQBroker", () => {
     it.live("delivers messages from external publishers without SignalGraph metadata", () =>
       Effect.gen(function* () {
         const client = yield* makeClient;
-        const received = yield* Deferred.make<Runtime.MessageMetadata>();
+        const received = yield* Deferred.make<MessageMetadata>();
 
         yield* client.analytics.handle(({ metadata }) => Deferred.succeed(received, metadata));
         yield* client.start();
 
         yield* Effect.promise(async () => {
-          const connection = await amqp.connect(rabbitmq.getAmqpUrl());
+          const connection = await connectAmqp(rabbitmq.getAmqpUrl());
 
           try {
             const channel = await connection.createConfirmChannel();
@@ -283,7 +285,7 @@ describe("RabbitMQBroker", () => {
       "each queue gets one non-competing consumer for multiple clients",
       () =>
         Effect.gen(function* () {
-          const clientA = yield* Runtime.createClient(
+          const clientA = yield* createClient(
             {
               "order.created": { definition: OrderCreated, consumers: [Analytics] }
             },
@@ -293,7 +295,7 @@ describe("RabbitMQBroker", () => {
             })
           );
 
-          const clientB = yield* Runtime.createClient(
+          const clientB = yield* createClient(
             {
               "order.created": { definition: OrderCreated, consumers: [Billing] }
             },
@@ -360,7 +362,7 @@ describe("RabbitMQBroker", () => {
       () =>
         Effect.gen(function* () {
           const client = yield* makeClient;
-          const broker = yield* Broker.Broker;
+          const broker = yield* Broker;
           const received = yield* Deferred.make<void>();
 
           yield* client.analytics.handle(() => Deferred.succeed(received, undefined));
@@ -392,7 +394,7 @@ describe("RabbitMQBroker", () => {
       () =>
         Effect.gen(function* () {
           const client = yield* makeClient;
-          const broker = yield* Broker.Broker;
+          const broker = yield* Broker;
 
           const started = yield* Deferred.make<void>();
           const release = yield* Deferred.make<void>();
@@ -430,11 +432,11 @@ describe("RabbitMQBroker", () => {
       () =>
         Effect.gen(function* () {
           const client = yield* makeClient;
-          const broker = yield* Broker.Broker;
+          const broker = yield* Broker;
 
           const started = yield* Deferred.make<void>();
           const release = yield* Deferred.make<void>();
-          const redelivered = yield* Deferred.make<amqp.ConsumeMessage>();
+          const redelivered = yield* Deferred.make<ConsumeMessage>();
 
           yield* client.analytics.handle(() =>
             Effect.gen(function* () {
@@ -452,7 +454,7 @@ describe("RabbitMQBroker", () => {
           yield* broker.close;
 
           const connection = yield* Effect.acquireRelease(
-            Effect.promise(() => amqp.connect(rabbitmq.getAmqpUrl())),
+            Effect.promise(() => connectAmqp(rabbitmq.getAmqpUrl())),
             (connection) => Effect.promise(() => connection.close())
           );
 
@@ -492,7 +494,7 @@ describe("RabbitMQBroker", () => {
       () =>
         Effect.gen(function* () {
           const client = yield* makeClient;
-          const broker = yield* Broker.Broker;
+          const broker = yield* Broker;
 
           const started = yield* Deferred.make<void>();
           const release = yield* Deferred.make<void>();
@@ -528,7 +530,7 @@ describe("RabbitMQBroker", () => {
       () =>
         Effect.gen(function* () {
           const client = yield* makeClient;
-          const broker = yield* Broker.Broker;
+          const broker = yield* Broker;
 
           const started = yield* Deferred.make<void>();
           const never = yield* Deferred.make<void>();
@@ -566,7 +568,7 @@ describe("RabbitMQBroker", () => {
       () =>
         Effect.gen(function* () {
           const client = yield* makeClient;
-          const broker = yield* Broker.Broker;
+          const broker = yield* Broker;
 
           yield* client.analytics.handle(() => Effect.void);
           yield* client.start();
@@ -585,7 +587,7 @@ describe("RabbitMQBroker", () => {
       () =>
         Effect.gen(function* () {
           const client = yield* makeClient;
-          const broker = yield* Broker.Broker;
+          const broker = yield* Broker;
 
           const started = yield* Deferred.make<void>();
           const release = yield* Deferred.make<void>();
@@ -843,7 +845,7 @@ describe("RabbitMQBroker", () => {
         Effect.gen(function* () {
           const connection = yield* Effect.acquireRelease(
             Effect.tryPromise({
-              try: () => amqp.connect(rabbitmq.getAmqpUrl()),
+              try: () => connectAmqp(rabbitmq.getAmqpUrl()),
               catch: (cause) => cause
             }),
             (conn) => Effect.promise(() => conn.close())
@@ -859,7 +861,7 @@ describe("RabbitMQBroker", () => {
 
           const client = yield* makeClient;
           const attempts: Array<number> = [];
-          const dlqMessage = yield* Deferred.make<amqp.ConsumeMessage>();
+          const dlqMessage = yield* Deferred.make<ConsumeMessage>();
 
           yield* client.dlqAnalytics.handle(({ metadata }) =>
             Effect.gen(function* () {
@@ -915,7 +917,7 @@ describe("RabbitMQBroker", () => {
       "fails a publish that no queue received",
       () =>
         Effect.gen(function* () {
-          const client = yield* Runtime.createClient(
+          const client = yield* createClient(
             {
               "orphan.created": { definition: OrderCreated, consumers: [] }
             },
@@ -971,7 +973,7 @@ describe("RabbitMQBroker", () => {
       () =>
         Effect.gen(function* () {
           const client = yield* makeClient;
-          const broker = yield* Broker.Broker;
+          const broker = yield* Broker;
 
           const started = yield* Deferred.make<void>();
           const redelivered = yield* Deferred.make<void>();
@@ -1016,7 +1018,7 @@ describe("RabbitMQBroker", () => {
       Effect.gen(function* () {
         const exit = yield* Effect.exit(
           Effect.gen(function* () {
-            yield* Broker.Broker;
+            yield* Broker;
           }).pipe(Effect.provide(RabbitMQBroker({ url: "not a url" })))
         );
 

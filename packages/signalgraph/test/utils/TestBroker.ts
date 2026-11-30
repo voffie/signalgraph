@@ -1,14 +1,16 @@
 import { Effect, Layer } from "effect";
-import * as Broker from "signalgraph/broker";
-import * as Runtime from "signalgraph/runtime";
+import { Broker, trackBrokerDeliveries } from "signalgraph/broker";
+import type { HandlerRegistry } from "signalgraph/broker";
+import { InvalidPayloadError } from "signalgraph/runtime";
+import type { MessageGraph } from "signalgraph/runtime";
 
 export const TestBroker = Layer.effect(
-  Broker.Broker,
+  Broker,
   Effect.sync(() => {
-    let graph: Runtime.MessageGraph | undefined;
-    let handlers: Broker.HandlerRegistry | undefined;
+    let graph: MessageGraph | undefined;
+    let handlers: HandlerRegistry | undefined;
     let stopping = false;
-    const inFlight = Broker.trackBrokerDeliveries();
+    const inFlight = trackBrokerDeliveries();
 
     return {
       deliver: ({ message, data }) =>
@@ -32,7 +34,7 @@ export const TestBroker = Layer.effect(
           }).pipe(
             Effect.mapError(
               (cause) =>
-                new Runtime.InvalidPayloadError({
+                new InvalidPayloadError({
                   cause,
                   message: `In-memory delivery of "${message}" failed. Check its registered handler.`
                 })

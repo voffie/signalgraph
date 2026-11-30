@@ -1,6 +1,7 @@
-import * as path from "node:path";
+import { join } from "node:path";
 
-import { defineConfig, mergeConfig, type ViteUserConfig } from "vitest/config";
+import type { ViteUserConfig } from "vitest/config";
+import { defineConfig, mergeConfig } from "vitest/config";
 
 const exclude = ["**/.*/**", "**/node_modules/**", "**/dist/**", "**/*.config.*", "**/vitest.*"];
 
@@ -15,7 +16,7 @@ const shared: ViteUserConfig = {
   },
   test: {
     exclude,
-    setupFiles: [path.join(import.meta.dirname, "vitest.setup.ts")],
+    setupFiles: [join(import.meta.dirname, "vitest.setup.ts")],
     sequence: {
       concurrent: false
     },

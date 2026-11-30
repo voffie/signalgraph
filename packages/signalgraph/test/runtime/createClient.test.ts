@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Deferred, Effect, Exit, Fiber, Layer, Schema } from "effect";
 import { TestClock } from "effect/testing";
 import { consumer, message } from "signalgraph";
-import * as Broker from "signalgraph/broker";
+import { Broker } from "signalgraph/broker";
 import { createClient } from "signalgraph/runtime";
 
 import { TestBroker } from "../utils/TestBroker.ts";
@@ -53,9 +53,9 @@ const createHandledClient = () =>
   });
 
 const HangingStopBroker = Layer.effect(
-  Broker.Broker,
+  Broker,
   Effect.gen(function* () {
-    const base = yield* Broker.Broker;
+    const base = yield* Broker;
 
     return { ...base, stop: Effect.never };
   })
@@ -168,7 +168,7 @@ describe("createClient", () => {
   it.effect("awaitIdle waits for a running handler", () =>
     Effect.gen(function* () {
       const client = yield* createHandledClient();
-      const broker = yield* Broker.Broker;
+      const broker = yield* Broker;
 
       const started = yield* Deferred.make<void>();
       const release = yield* Deferred.make<void>();
@@ -280,7 +280,7 @@ describe("createClient", () => {
   it.effect("closes after the grace period when a handler is still running", () =>
     Effect.gen(function* () {
       const client = yield* createHandledClient();
-      const broker = yield* Broker.Broker;
+      const broker = yield* Broker;
 
       const started = yield* Deferred.make<void>();
       const release = yield* Deferred.make<void>();

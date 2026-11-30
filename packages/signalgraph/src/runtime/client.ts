@@ -1,15 +1,17 @@
 import { Duration, Effect, Layer, Option, Schema } from "effect";
 
-import * as Broker from "../broker/index.ts";
+import { Broker } from "../broker/index.ts";
+import type { HandlerRegistry } from "../broker/index.ts";
 import type { AnyConsumer, Consumer } from "../Consumer.ts";
 import type { Integration } from "../integration/index.ts";
 import { toPropertyName } from "../internal/naming.ts";
 import type { AnyMessage, Message } from "../Message.ts";
 import { InvalidPayloadError, ValidationError } from "./errors.ts";
 import type { ConnectionError, InitializationError } from "./errors.ts";
-import * as Metadata from "./metadata.ts";
+import { createPublishMetadata } from "./metadata.ts";
+import type { MessageMetadata } from "./metadata.ts";
 import { CurrentMessageMetadata } from "./references.ts";
-import * as Validation from "./validation.ts";
+import { validateConsumers, validateHandlers } from "./validation.ts";
 
 /** Publishes a payload validated by the message definition that created this resource. */
 export interface RuntimeMessage<P> {
@@ -17,10 +19,7 @@ export interface RuntimeMessage<P> {
   publish(payload: P): Effect.Effect<void, ConnectionError | InvalidPayloadError>;
 }
 
-type UserHandler<P, E> = (ctx: {
-  readonly payload: P;
-  readonly metadata: Metadata.MessageMetadata;
-}) => Effect.Effect<void, E>;
+type UserHandler<P, E> = (ctx: { readonly payload: P; readonly metadata: MessageMetadata }) => Effect.Effect<void, E>;
 
 /** Registers a handler for a decoded message payload. */
 export interface RuntimeConsumer<P> {
@@ -77,7 +76,7 @@ const waitForSignal = Effect.callback<void>((resume) => {
  */
 export function createClient<Resources>(graph: MessageGraph, bind: (resources: ClientResources) => Resources) {
   return Effect.gen(function* () {
-    yield* Validation.validateConsumers(graph);
+    yield* validateConsumers(graph);
 
     const names = new Set(["start", "listen"]);
 
@@ -103,13 +102,13 @@ export function createClient<Resources>(graph: MessageGraph, bind: (resources: C
       }
     }
 
-    const broker = yield* Broker.Broker;
-    const handlers: Broker.HandlerRegistry = new Map();
+    const broker = yield* Broker;
+    const handlers: HandlerRegistry = new Map();
 
     const client: RuntimeClient = {
       start: () =>
         Effect.gen(function* () {
-          yield* Validation.validateHandlers(graph, handlers);
+          yield* validateHandlers(graph, handlers);
 
           yield* broker.start({
             graph,
@@ -174,7 +173,7 @@ export function createClient<Resources>(graph: MessageGraph, bind: (resources: C
               )
             );
 
-            const metadata = yield* Metadata.createPublishMetadata();
+            const metadata = yield* createPublishMetadata();
 
             yield* Effect.annotateCurrentSpan({
               "signalgraph.message.id": metadata.messageId,

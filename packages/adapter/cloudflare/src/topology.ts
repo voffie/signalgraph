@@ -1,6 +1,7 @@
 import { Duration, Effect, Option, Schema } from "effect";
 import type { AnyConsumer } from "signalgraph";
-import { InitializationError, type MessageGraph } from "signalgraph/runtime";
+import { InitializationError } from "signalgraph/runtime";
+import type { MessageGraph } from "signalgraph/runtime";
 
 /** Binding names reserved for SignalGraph queue producers. */
 export type CloudflareQueueBindingName = `SIGNALGRAPH_QUEUE_${string}`;
@@ -27,7 +28,9 @@ const delayInSeconds = (input: Duration.Input) =>
 const queueRetryDelays = Effect.fn(function* (consumer: AnyConsumer) {
   const retry = Option.fromUndefinedOr(consumer.retry);
 
-  if (Option.isNone(retry)) return [];
+  if (Option.isNone(retry)) {
+    return [];
+  }
 
   const policy = retry.value;
 

@@ -1,8 +1,10 @@
-import { type Providers, Queues, type Workers } from "@alchemy.run/cloudflare";
+import { Queues } from "@alchemy.run/cloudflare";
+import type { Providers, Workers } from "@alchemy.run/cloudflare";
 import { Effect, Option } from "effect";
 import type { InitializationError, MessageGraph } from "signalgraph/runtime";
 
-import { deriveCloudflareQueueTopology, type CloudflareQueueBindingName } from "./topology.ts";
+import { deriveCloudflareQueueTopology } from "./topology.ts";
+import type { CloudflareQueueBindingName } from "./topology.ts";
 
 type WorkerQueueBindings = {
   [binding: CloudflareQueueBindingName]: Queues.Queue | Queues.Queue["queueName"];

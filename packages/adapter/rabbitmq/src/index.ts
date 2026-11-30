@@ -194,11 +194,15 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
 
       // Several events can report the same failure. Mark the session inactive before enqueuing recovery.
       const failSession = (session: Session, reason: string) => {
-        if (!session.alive) return;
+        if (!session.alive) {
+          return;
+        }
 
         session.alive = false;
 
-        if (current === session) current = undefined;
+        if (current === session) {
+          current = undefined;
+        }
 
         Queue.offerUnsafe(events, { kind: "lost", session, reason: session.errorReason ?? reason });
       };
@@ -340,7 +344,9 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
           let drained: Deferred.Deferred<void> | undefined;
 
           const releaseGate = () => {
-            if (drained === undefined) return;
+            if (drained === undefined) {
+              return;
+            }
 
             Deferred.doneUnsafe(drained, Effect.void);
             drained = undefined;
@@ -392,7 +398,9 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
                     }
                   );
 
-                  if (!accepted) drained ??= Deferred.makeUnsafe<void>();
+                  if (!accepted) {
+                    drained ??= Deferred.makeUnsafe<void>();
+                  }
                 } catch (cause) {
                   resume(Effect.fail(new Runtime.ConnectionError({ cause, message: "Failed to publish message" })));
                 }
@@ -415,7 +423,9 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
             releaseGate(); // never leave publishers waiting on a dead channel
 
             // Skip recovery if the adapter replaced the channel or the connection already failed.
-            if (!session.alive || session.publisher !== publisher) return;
+            if (!session.alive || session.publisher !== publisher) {
+              return;
+            }
 
             session.publisher = undefined;
             const reason = errorReason ?? "publish channel closed";
@@ -529,7 +539,9 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
 
           // A consumer that fails while the session is still being set up fails the whole attempt.
           const fail = (reason: string) => {
-            if (!session.alive) return;
+            if (!session.alive) {
+              return;
+            }
 
             if (!session.established) {
               failSession(session, reason);
@@ -547,7 +559,9 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
             const wasOpen = state === "open";
             state = "closed";
 
-            if (wasOpen) fail(errorReason ?? "channel closed");
+            if (wasOpen) {
+              fail(errorReason ?? "channel closed");
+            }
           });
 
           // Close the channel if consumer setup fails.
@@ -573,7 +587,9 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
           // Acknowledging or rejecting a delivery can throw if RabbitMQ closes the channel.
           // RabbitMQ requeues unacknowledged messages on that channel.
           const settleNow = (action: () => void) => {
-            if (state !== "open") return;
+            if (state !== "open") {
+              return;
+            }
 
             try {
               action();
@@ -777,7 +793,9 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
             },
             close: closeChannel,
             release: () => {
-              for (const leave of pending) leave();
+              for (const leave of pending) {
+                leave();
+              }
             },
             loop
           };
@@ -912,7 +930,9 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
           const old = session.consumers.get(name);
           session.consumers.delete(name);
 
-          if (old !== undefined) yield* discardConsumer(old);
+          if (old !== undefined) {
+            yield* discardConsumer(old);
+          }
 
           // Only this consumer's own exchange, queues and bindings are declared again.
           const restart = Effect.gen(function* () {
@@ -942,7 +962,10 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
 
           // Publishing to a missing exchange closes the channel. Redeclare the topology before opening its replacement.
           const rebuild = Effect.gen(function* () {
-            if (startArgs !== undefined) yield* declareTopology(session.conn, startArgs.graph);
+            if (startArgs !== undefined) {
+              yield* declareTopology(session.conn, startArgs.graph);
+            }
+
             yield* openPublisher(session);
           });
 
@@ -977,7 +1000,9 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
           const session = current;
           current = undefined;
 
-          if (session === undefined) return Effect.void;
+          if (session === undefined) {
+            return Effect.void;
+          }
 
           session.alive = false;
 
@@ -1006,7 +1031,9 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
           // Recovery reads startArgs to start consumers after reconnecting.
           const session = current;
 
-          if (session !== undefined) yield* populate(session);
+          if (session !== undefined) {
+            yield* populate(session);
+          }
         });
 
       const stop = Effect.gen(function* () {

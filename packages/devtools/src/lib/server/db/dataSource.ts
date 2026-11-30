@@ -80,7 +80,9 @@ export function deleteDataSource(name: string) {
 /** Selects a connection atomically. Returns false and preserves the selection if the name is unknown. */
 export function setActiveDataSource(name: string): boolean {
   const run = getDb().transaction((n: string) => {
-    if (getDb().prepare("SELECT 1 FROM data_source WHERE name = ?").get(n) === undefined) return false;
+    if (getDb().prepare("SELECT 1 FROM data_source WHERE name = ?").get(n) === undefined) {
+      return false;
+    }
 
     getDb().prepare("UPDATE data_source SET is_active = 0 WHERE is_active = 1").run();
     getDb().prepare("UPDATE data_source SET is_active = 1 WHERE name = ?").run(n);

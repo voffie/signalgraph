@@ -8,7 +8,9 @@ let instance: Database.Database | undefined;
 
 /** Opens the configured SQLite database on first use and initializes its tables. */
 export function getDb(): Database.Database {
-  if (instance) return instance;
+  if (instance) {
+    return instance;
+  }
 
   mkdirSync(dirname(DATABASE_PATH), { recursive: true });
 

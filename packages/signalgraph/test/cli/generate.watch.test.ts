@@ -108,7 +108,7 @@ describe("signalgraph generate --watch", () => {
     const result = spawnSync(process.execPath, ["--import", "tsx", cliPath, "generate"], {
       cwd: directory,
       encoding: "utf8",
-      timeout: 5_000
+      timeout: 5000
     });
 
     expect(result.status).toBe(1);

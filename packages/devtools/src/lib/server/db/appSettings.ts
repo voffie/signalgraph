@@ -28,7 +28,9 @@ function setValue(key: string, value: string) {
 export function getGraphLookbackSeconds(): number {
   const stored = getValue(GRAPH_LOOKBACK_KEY);
 
-  if (Option.isNone(stored)) return DEFAULT_GRAPH_LOOKBACK_SECONDS;
+  if (Option.isNone(stored)) {
+    return DEFAULT_GRAPH_LOOKBACK_SECONDS;
+  }
 
   const parsed = Number(stored.value);
 

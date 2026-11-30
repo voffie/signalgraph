@@ -14,7 +14,9 @@ const decodeSearch = Schema.decodeSync(Schema.fromJsonString(TempoSearchResponse
 function buildTraceQlQuery(filters: TraceListFilters): Option.Option<string> {
   const services = filters.service ?? [];
 
-  if (services.length === 0) return Option.none();
+  if (services.length === 0) {
+    return Option.none();
+  }
 
   const clause = services.map((service) => `resource.service.name = ${JSON.stringify(service)}`).join(" || ");
 
@@ -72,9 +74,13 @@ export class TempoCollector implements TraceCollector {
     return Effect.gen(function* () {
       const res = yield* request(url, operation);
 
-      if (res.status === 404) return Option.none<Trace>();
+      if (res.status === 404) {
+        return Option.none<Trace>();
+      }
 
-      if (!res.ok) return yield* rejected(operation, res.status);
+      if (!res.ok) {
+        return yield* rejected(operation, res.status);
+      }
 
       const trace = yield* readResponse(res, operation, (text) => normalizeTrace(decodeTrace(text)));
 
@@ -96,7 +102,9 @@ export class TempoCollector implements TraceCollector {
 
       const response = yield* request(`${this.#url}/api/search?${params}`, "getLatestTrace");
 
-      if (!response.ok) return yield* rejected("getLatestTrace", response.status);
+      if (!response.ok) {
+        return yield* rejected("getLatestTrace", response.status);
+      }
 
       const search = yield* readResponse(response, "getLatestTrace", (text) => decodeLatest(text));
       const latest = search.traces?.[0];
@@ -111,11 +119,15 @@ export class TempoCollector implements TraceCollector {
       const params = new URLSearchParams({ start: String(filters.start), end: String(filters.end) });
       const query = buildTraceQlQuery(filters);
 
-      if (Option.isSome(query)) params.set("q", query.value);
+      if (Option.isSome(query)) {
+        params.set("q", query.value);
+      }
 
       const response = yield* request(`${this.#url}/api/search?${params}`, "listTraces");
 
-      if (!response.ok) return yield* rejected("listTraces", response.status);
+      if (!response.ok) {
+        return yield* rejected("listTraces", response.status);
+      }
 
       return yield* readResponse(response, "listTraces", (text) => normalizeSearchResponse(decodeSearch(text)));
     });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
-import { consumer, message, type AnyConsumer, type RetryPolicy } from "signalgraph";
+import { consumer, message } from "signalgraph";
+import type { AnyConsumer, RetryPolicy } from "signalgraph";
 import type { MessageGraph } from "signalgraph/runtime";
 
 import { deriveCloudflareQueueTopology } from "../src/topology.js";

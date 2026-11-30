@@ -12,7 +12,8 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import type { DataSourceProfile } from "#lib/server/db/dataSource.js";
-  import { TRACE_VENDORS, type TraceVendor } from "#lib/telemetry/traces/index.js";
+  import { TRACE_VENDORS } from "#lib/telemetry/traces/index.js";
+  import type { TraceVendor } from "#lib/telemetry/traces/index.js";
   import { cn } from "#lib/utils.js";
 
   import { moveListIndex } from "../listNavigation";
@@ -78,7 +79,10 @@
   }
 
   async function deleteConnection(name: string) {
-    if (!confirm(`Delete connection "${name}"? This cannot be undone.`)) return;
+    if (!confirm(`Delete connection "${name}"? This cannot be undone.`)) {
+      return;
+    }
+
     const formData = new FormData();
     formData.set("name", name);
     await fetch("/settings?/delete", { method: "POST", body: formData });
@@ -158,7 +162,9 @@
   }
 
   async function save() {
-    if (!formVendor) return;
+    if (!formVendor) {
+      return;
+    }
 
     if (!formUrl.trim()) {
       error = "Vendor URL is required.";
@@ -209,18 +215,28 @@
 
   function focusStep(currentStep: Step) {
     tick().then(() => {
-      if (currentStep === "list") listEl?.focus();
+      if (currentStep === "list") {
+        listEl?.focus();
+      }
 
-      if (currentStep === "name") nameInputEl?.focus();
+      if (currentStep === "name") {
+        nameInputEl?.focus();
+      }
 
-      if (currentStep === "vendor") vendorListEl?.focus();
+      if (currentStep === "vendor") {
+        vendorListEl?.focus();
+      }
 
-      if (currentStep === "url") vendorUrlEl?.focus();
+      if (currentStep === "url") {
+        vendorUrlEl?.focus();
+      }
     });
   }
 
   $effect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
 
     const currentStep = step;
     focusStep(currentStep);

@@ -6,6 +6,8 @@ Devtools reads OpenTelemetry traces from a configured trace backend. Grafana Tem
 
 ## Installation
 
+Run Devtools with Node.js 22.19 or newer, or Bun 1.4.5 or newer. It uses the runtime's built-in SQLite to store settings.
+
 ```sh
 npm install effect signalgraph @signalgraph/devtools
 ```

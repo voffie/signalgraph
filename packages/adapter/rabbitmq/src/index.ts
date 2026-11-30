@@ -44,7 +44,7 @@ function retryDelay(policy: RetryPolicy, attempt: number) {
     case "fixed":
       return Math.round(Duration.toMillis(policy.delay));
 
-    case "exponential":
+    case "exponential": {
       const delay = Math.round(Duration.toMillis(policy.initialDelay)) * Math.pow(policy.factor ?? 2, attempt - 1);
 
       if (policy.maxDelay === undefined) {
@@ -52,6 +52,7 @@ function retryDelay(policy: RetryPolicy, attempt: number) {
       } else {
         return Math.min(delay, Math.round(Duration.toMillis(policy.maxDelay)));
       }
+    }
   }
 }
 

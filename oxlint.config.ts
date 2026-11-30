@@ -148,7 +148,6 @@ export default defineConfig({
       // Defer the remaining package findings after the readability changes.
       files: ["packages/**/*"],
       rules: {
-        "eslint/no-case-declarations": "off",
         "eslint/no-promise-executor-return": "off",
         "promise/always-return": "off",
         "typescript/consistent-return": "off",

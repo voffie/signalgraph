@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { consumer, message } from "signalgraph";
-import { createClient, type MessageGraph } from "signalgraph/runtime";
+import { createClient } from "signalgraph/runtime";
+import type { MessageGraph } from "signalgraph/runtime";
 
 const OrderCreated = message({ name: "order.created", schema: Schema.Struct({ orderId: Schema.Number }) });
 const Analytics = consumer({ name: "analytics", message: OrderCreated });

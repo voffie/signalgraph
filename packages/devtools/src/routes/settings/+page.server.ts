@@ -72,7 +72,9 @@ export const actions: Actions = {
     } else {
       createDataSource(profile);
 
-      if (Option.isNone(getActiveDataSource())) setActiveDataSource(name.value);
+      if (Option.isNone(getActiveDataSource())) {
+        setActiveDataSource(name.value);
+      }
     }
 
     return { action: "save" as const, success: true };

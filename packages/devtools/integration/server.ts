@@ -22,7 +22,10 @@ server.listen(port, host);
 let closing = false;
 
 const shutdown = () => {
-  if (closing) return;
+  if (closing) {
+    return;
+  }
+
   closing = true;
   server.close(() => process.exit(0));
   server.closeIdleConnections();

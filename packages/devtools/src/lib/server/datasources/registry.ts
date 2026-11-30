@@ -1,6 +1,7 @@
 import { Option } from "effect";
 
-import { type TraceCollector, createCollector } from "#lib/telemetry/traces/index.js";
+import { createCollector } from "#lib/telemetry/traces/index.js";
+import type { TraceCollector } from "#lib/telemetry/traces/index.js";
 
 import { getActiveDataSource } from "../db/dataSource.js";
 

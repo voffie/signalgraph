@@ -1,4 +1,5 @@
-import { Data, Schema, type Duration } from "effect";
+import { Data, Schema } from "effect";
+import type { Duration } from "effect";
 
 import * as Message from "./Message.ts";
 

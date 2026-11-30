@@ -85,7 +85,9 @@ describe("Cloudflare Queues adapter", () => {
       const sent = env.SIGNALGRAPH_QUEUE_BILLING.send.mock.calls;
       const [successful, failing] = sent;
 
-      if (!successful || !failing) throw new Error("Expected two published queue messages.");
+      if (!successful || !failing) {
+        throw new Error("Expected two published queue messages.");
+      }
 
       const invalid = makeDelivery("invalid", "invalid envelope", 1);
       const initial = makeDelivery("initial", failing[0], 1);
@@ -105,7 +107,9 @@ describe("Cloudflare Queues adapter", () => {
           Effect.gen(function* () {
             billing(payload.orderId, metadata.retryAttempt);
 
-            if (payload.orderId === 43) return yield* Effect.die(new Error("Billing failed"));
+            if (payload.orderId === 43) {
+              return yield* Effect.die(new Error("Billing failed"));
+            }
           })
         );
         yield* client.start();
@@ -123,7 +127,10 @@ describe("Cloudflare Queues adapter", () => {
       expect(second.retry).toHaveBeenCalledExactlyOnceWith({ delaySeconds: 3 });
       expect(exhausted.retry).toHaveBeenCalledExactlyOnceWith();
 
-      for (const failed of [invalid, initial, second, exhausted]) expect(failed.ack).not.toHaveBeenCalled();
+      for (const failed of [invalid, initial, second, exhausted]) {
+        expect(failed.ack).not.toHaveBeenCalled();
+      }
+
       expect(delivered.ack).toHaveBeenCalledExactlyOnceWith();
       expect(delivered.retry).not.toHaveBeenCalled();
       expect(batch.ackAll).not.toHaveBeenCalled();

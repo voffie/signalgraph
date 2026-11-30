@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { NODE_HEIGHT, NODE_WIDTH, type PositionedGraphNode } from "#lib/domain/layout.js";
+  import { NODE_HEIGHT, NODE_WIDTH } from "#lib/domain/layout.js";
+  import type { PositionedGraphNode } from "#lib/domain/layout.js";
 
   let {
     node,

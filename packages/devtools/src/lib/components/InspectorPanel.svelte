@@ -19,7 +19,9 @@
       .split(".")
       .slice(1)
       .map((word) => {
-        if (word.includes("_")) word = word.split("_").join(" ");
+        if (word.includes("_")) {
+          word = word.split("_").join(" ");
+        }
 
         return capitalize(word);
       })

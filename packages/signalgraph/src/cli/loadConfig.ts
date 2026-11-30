@@ -1,6 +1,7 @@
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
 
-import { decodeConfig, type Config } from "../config/schema.ts";
+import { decodeConfig } from "../config/schema.ts";
+import type { Config } from "../config/schema.ts";
 import { InvalidConfigExportError, NotEsmProjectError } from "./CliErrors.ts";
 import { importModule } from "./importModule.ts";
 
@@ -17,11 +18,16 @@ const findNearestPackageJson = Effect.fn(function* (startDir: string) {
   while (true) {
     const candidate = path.join(current, "package.json");
 
-    if (yield* fs.exists(candidate)) return Option.some(candidate);
+    if (yield* fs.exists(candidate)) {
+      return Option.some(candidate);
+    }
 
     const parent = path.dirname(current);
 
-    if (parent === current) return Option.none();
+    if (parent === current) {
+      return Option.none();
+    }
+
     current = parent;
   }
 });

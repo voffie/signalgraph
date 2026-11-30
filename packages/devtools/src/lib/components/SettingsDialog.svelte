@@ -41,7 +41,9 @@
   let valueListEl: HTMLDivElement | undefined = $state();
 
   $effect(() => {
-    if (step === "settings") listEl?.focus();
+    if (step === "settings") {
+      listEl?.focus();
+    }
 
     if (step === "lookback") {
       valueIndex = Math.max(
@@ -95,14 +97,20 @@
 
   function focusStep(currentStep: Step) {
     tick().then(() => {
-      if (currentStep === "settings") listEl?.focus();
+      if (currentStep === "settings") {
+        listEl?.focus();
+      }
 
-      if (currentStep === "lookback") valueListEl?.focus();
+      if (currentStep === "lookback") {
+        valueListEl?.focus();
+      }
     });
   }
 
   $effect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
 
     const currentStep = step;
 

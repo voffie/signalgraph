@@ -8,7 +8,6 @@ verifyDepsBeforeRun: error
 enableGlobalVirtualStore: false
 
 allowBuilds:
-  better-sqlite3: false
   cpu-features: false
   esbuild: false
   msgpackr-extract: false

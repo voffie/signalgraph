@@ -129,10 +129,16 @@ export default defineConfig({
       rules: { "import/no-namespace": ["error", { ignore: ["signalgraph/runtime"] }] }
     },
     {
-      // The static CI job lints examples before their clients are generated.
-      files: ["examples/**/*"],
+      // A lint-only checkout can lack generated clients and built Devtools declarations.
+      files: ["examples/adapter-cloudflare/alchemy.run.ts", "examples/adapter-cloudflare/src/worker.ts"],
+      rules: { "typescript/no-unsafe-argument": "off" }
+    },
+    {
+      files: [
+        "examples/adapter-cloudflare/src/worker.ts",
+        "examples/{adapter-rabbitmq,otel}/src/{handlers,publish}.ts"
+      ],
       rules: {
-        "typescript/no-unsafe-argument": "off",
         "typescript/no-unsafe-assignment": "off",
         "typescript/no-unsafe-call": "off",
         "typescript/no-unsafe-member-access": "off"

@@ -1,9 +1,12 @@
 import { withSpanContext } from "@effect/opentelemetry/OtelTracer";
-import * as amqp from "amqplib";
+import { connect as connectAmqp } from "amqplib";
+import type { ConsumeMessage, MessagePropertyHeaders, Options } from "amqplib";
 import { Deferred, Duration, Effect, Fiber, Layer, Option, Predicate, Queue, Result, Schedule, Schema } from "effect";
 import type { AnyConsumer, RetryPolicy } from "signalgraph";
-import * as Broker from "signalgraph/broker";
-import * as Runtime from "signalgraph/runtime";
+import { Broker, trackBrokerDeliveries } from "signalgraph/broker";
+import type { BrokerHandler, BrokerMessage, HandlerRegistry } from "signalgraph/broker";
+import { ConnectionError, InitializationError, InvalidPayloadError } from "signalgraph/runtime";
+import type { MessageGraph, MessageMetadata } from "signalgraph/runtime";
 
 type RabbitMQOptions = {
   url: string;
@@ -56,23 +59,23 @@ function retryDelay(policy: RetryPolicy, attempt: number) {
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Node event emitters supply untrusted error values.
 const errorMessage = (error: unknown) => (Predicate.isError(error) ? error.message : String(error));
 
-type Delivery = { readonly msg: amqp.ConsumeMessage; readonly leave: () => void };
+type Delivery = { readonly msg: ConsumeMessage; readonly leave: () => void };
 
-type Connection = Awaited<ReturnType<typeof amqp.connect>>;
+type Connection = Awaited<ReturnType<typeof connectAmqp>>;
 
 type PublishFn = (
   exchange: string,
   routingKey: string,
   content: Buffer,
-  options: amqp.Options.Publish
-) => Effect.Effect<void, Runtime.ConnectionError>;
+  options: Options.Publish
+) => Effect.Effect<void, ConnectionError>;
 
 /** The declarations needed to start or restart one consumer. */
 type Entry = {
   readonly messageName: string;
-  readonly messageDef: Runtime.MessageGraph[string];
+  readonly messageDef: MessageGraph[string];
   readonly consumer: AnyConsumer;
-  readonly handlers: ReadonlyArray<Broker.BrokerHandler>;
+  readonly handlers: ReadonlyArray<BrokerHandler>;
 };
 
 type ConsumerHandle = {
@@ -115,7 +118,7 @@ const parseTimeout = (field: string, input: Duration.Input) =>
       return duration.value;
     }
 
-    return yield* new Runtime.InitializationError({
+    return yield* new InitializationError({
       cause: undefined,
       message: `Cannot configure RabbitMQ. Set ${field} to a positive finite duration.`
     });
@@ -124,7 +127,7 @@ const parseTimeout = (field: string, input: Duration.Input) =>
 /** Connects to RabbitMQ and provides scoped publishing, consumption, and reconnection. */
 export function RabbitMQBroker(options: RabbitMQOptions) {
   return Layer.effect(
-    Broker.Broker,
+    Broker,
     Effect.gen(function* () {
       const layerScope = yield* Effect.scope;
 
@@ -133,11 +136,11 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
       const parsedUrl = yield* Effect.try({
         try: () => new URL(options.url),
         // The cause and URL can both contain credentials.
-        catch: () => new Runtime.InitializationError({ cause: undefined, message: "Invalid RabbitMQ URL" })
+        catch: () => new InitializationError({ cause: undefined, message: "Invalid RabbitMQ URL" })
       });
 
       if (parsedUrl.protocol !== "amqp:" && parsedUrl.protocol !== "amqps:") {
-        return yield* new Runtime.InitializationError({
+        return yield* new InitializationError({
           cause: undefined,
           message: "Invalid RabbitMQ URL: expected an amqp:// or amqps:// URL"
         });
@@ -148,7 +151,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
       const heartbeat = options.heartbeat ?? (urlHeartbeat === null ? 15 : Number(urlHeartbeat));
 
       if (!Number.isInteger(heartbeat) || heartbeat < 1) {
-        return yield* new Runtime.InitializationError({
+        return yield* new InitializationError({
           cause: undefined,
           message: "Invalid RabbitMQ heartbeat: expected a whole number of seconds, at least 1"
         });
@@ -165,7 +168,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
       const factor = options.reconnect?.factor ?? 2;
 
       if (!Number.isFinite(factor) || factor < 1) {
-        return yield* new Runtime.InitializationError({
+        return yield* new InitializationError({
           cause: undefined,
           message: "Cannot configure RabbitMQ. Set reconnect.factor to a finite number of at least 1."
         });
@@ -179,15 +182,15 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
 
       // State
 
-      const inFlight = Broker.trackBrokerDeliveries();
+      const inFlight = trackBrokerDeliveries();
       const events = yield* Queue.unbounded<SessionEvent>();
       let isStopping = false;
       let current: Session | undefined;
       let hasConnected = false;
-      let startArgs: { graph: Runtime.MessageGraph; handlers: Broker.HandlerRegistry } | undefined;
+      let startArgs: { graph: MessageGraph; handlers: HandlerRegistry } | undefined;
 
       const notConnected = () =>
-        new Runtime.ConnectionError({
+        new ConnectionError({
           cause: undefined,
           message: "Not connected to RabbitMQ and the connection did not come back in time"
         });
@@ -223,12 +226,12 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
       const publishConfirmed: PublishFn = (exchange, routingKey, content, publishOptions) =>
         currentPublisher.pipe(Effect.flatMap((publish) => publish(exchange, routingKey, content, publishOptions)));
 
-      const deliver = ({ message, data }: { message: string; data: Broker.BrokerMessage }) =>
+      const deliver = ({ message, data }: { message: string; data: BrokerMessage }) =>
         Effect.gen(function* () {
           const json = yield* encodePayload(data.payload).pipe(
             Effect.catchTag("SchemaError", (cause) =>
               Effect.fail(
-                new Runtime.InvalidPayloadError({
+                new InvalidPayloadError({
                   cause,
                   message: `Cannot publish "${message}" to RabbitMQ. Use a message schema that encodes its payload as JSON.`
                 })
@@ -253,14 +256,14 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
       // A handler can then publish to any declared exchange. RabbitMQ closes the channel if it rejects a
       // declaration, so use a separate channel for topology changes. The adapter can restore one consumer's
       // queues with the same operation because declarations preserve existing messages and resources.
-      const declareTopology = (conn: Connection, graph: Runtime.MessageGraph) =>
+      const declareTopology = (conn: Connection, graph: MessageGraph) =>
         Effect.scoped(
           Effect.gen(function* () {
             const channel = yield* Effect.acquireRelease(
               Effect.tryPromise({
                 try: () => conn.createChannel(),
                 catch: (cause) =>
-                  new Runtime.InitializationError({
+                  new InitializationError({
                     cause,
                     message: `Failed to create channel for topology setup: ${errorMessage(cause)}`
                   })
@@ -274,8 +277,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
             const declare = <A>(message: string, run: () => Promise<A>) =>
               Effect.tryPromise({
                 try: run,
-                catch: (cause) =>
-                  new Runtime.InitializationError({ cause, message: `${message}: ${errorMessage(cause)}` })
+                catch: (cause) => new InitializationError({ cause, message: `${message}: ${errorMessage(cause)}` })
               });
 
             for (const [messageName, messageDef] of Object.entries(graph)) {
@@ -327,7 +329,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
           const channel = yield* Effect.tryPromise({
             try: () => session.conn.createConfirmChannel(),
             catch: (cause) =>
-              new Runtime.ConnectionError({
+              new ConnectionError({
                 cause,
                 message: `Failed to create publish channel: ${errorMessage(cause)}`
               })
@@ -360,7 +362,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
                 yield* Deferred.await(gate);
               }
 
-              yield* Effect.callback<void, Runtime.ConnectionError>((resume) => {
+              yield* Effect.callback<void, ConnectionError>((resume) => {
                 const key = publishKey(exchange, routingKey, Option.fromUndefinedOr(publishOptions.messageId));
 
                 try {
@@ -374,7 +376,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
                         returned.delete(key);
                         resume(
                           Effect.fail(
-                            new Runtime.ConnectionError({ cause: err, message: "Failed to confirm published message" })
+                            new ConnectionError({ cause: err, message: "Failed to confirm published message" })
                           )
                         );
 
@@ -384,7 +386,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
                       if (returned.delete(key)) {
                         resume(
                           Effect.fail(
-                            new Runtime.ConnectionError({
+                            new ConnectionError({
                               cause: undefined,
                               message: `Message was not routed to any queue (exchange "${exchange}", routing key "${routingKey}")`
                             })
@@ -402,7 +404,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
                     drained ??= Deferred.makeUnsafe<void>();
                   }
                 } catch (cause) {
-                  resume(Effect.fail(new Runtime.ConnectionError({ cause, message: "Failed to publish message" })));
+                  resume(Effect.fail(new ConnectionError({ cause, message: "Failed to publish message" })));
                 }
               });
             });
@@ -445,11 +447,11 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
       // Sessions
 
       // Connect, open the publish channel, and register connection listeners.
-      // The adapter retries both synchronous throws and promise rejections from amqp.connect.
+      // The adapter retries both synchronous throws and promise rejections from connectAmqp.
       const openSession = Effect.gen(function* () {
         const conn = yield* Effect.tryPromise({
           try: (signal) => {
-            const attempt = amqp.connect(connectionUrl);
+            const attempt = connectAmqp(connectionUrl);
 
             // Close connections that open after the attempt times out or is interrupted.
             signal.addEventListener("abort", () => void attempt.then((late) => late.close()).catch(() => undefined), {
@@ -459,7 +461,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
             return attempt;
           },
           catch: (cause) =>
-            new Runtime.ConnectionError({
+            new ConnectionError({
               cause,
               message: `Failed to connect to RabbitMQ broker: ${errorMessage(cause)}`
             })
@@ -467,7 +469,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
           Effect.timeout(connectTimeout),
           Effect.catchTag("TimeoutError", () =>
             Effect.fail(
-              new Runtime.ConnectionError({
+              new ConnectionError({
                 cause: undefined,
                 message: `Timed out connecting to RabbitMQ broker after ${Duration.toMillis(connectTimeout)}ms`
               })
@@ -520,7 +522,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
           const consumerChannel = yield* Effect.tryPromise({
             try: () => session.conn.createChannel(),
             catch: (cause) =>
-              new Runtime.ConnectionError({
+              new ConnectionError({
                 cause,
                 message: `Failed to create connection to channel for consumer "${consumer.name}": ${errorMessage(cause)}`
               })
@@ -574,7 +576,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
             yield* Effect.tryPromise({
               try: () => consumerChannel.prefetch(prefetch),
               catch: (cause) =>
-                new Runtime.InitializationError({
+                new InitializationError({
                   cause,
                   message: `Failed to set prefetch of ${prefetch} on channel: ${errorMessage(cause)}`
                 })
@@ -600,12 +602,12 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
 
           const settle = (action: () => void) => Effect.sync(() => settleNow(action));
 
-          const ack = (msg: amqp.ConsumeMessage) => settle(() => consumerChannel.ack(msg));
-          const requeue = (msg: amqp.ConsumeMessage) => settle(() => consumerChannel.nack(msg, false, true));
-          const discard = (msg: amqp.ConsumeMessage) => settle(() => consumerChannel.nack(msg, false, false));
+          const ack = (msg: ConsumeMessage) => settle(() => consumerChannel.ack(msg));
+          const requeue = (msg: ConsumeMessage) => settle(() => consumerChannel.nack(msg, false, true));
+          const discard = (msg: ConsumeMessage) => settle(() => consumerChannel.nack(msg, false, false));
 
           // Wait for RabbitMQ to confirm the retry or dead-letter copy before acknowledging the original.
-          const republish = (routingKey: string, msg: amqp.ConsumeMessage, headers: amqp.MessagePropertyHeaders = {}) =>
+          const republish = (routingKey: string, msg: ConsumeMessage, headers: MessagePropertyHeaders = {}) =>
             publishConfirmed("", routingKey, msg.content, {
               ...msg.properties,
               persistent: true,
@@ -649,7 +651,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
                 Queue.offerUnsafe(messages, { msg, leave });
               }),
             catch: (cause) =>
-              new Runtime.InitializationError({
+              new InitializationError({
                 cause,
                 message: `Failed to start consuming ${consumer.name}: ${errorMessage(cause)}`
               })
@@ -668,7 +670,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
 
               const traceContext = decodeTraceContext(msg.properties.headers?.traceContext);
 
-              const metadata: Runtime.MessageMetadata = {
+              const metadata: MessageMetadata = {
                 messageId: Option.getOrElse(decodeMessageId(msg.properties.messageId), () => ""),
                 correlationId: Option.getOrElse(decodeMessageId(msg.properties.correlationId), () => ""),
                 retryAttempt: Option.getOrElse(
@@ -825,7 +827,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
               const handlers = args.handlers.get(consumer.name);
 
               if (handlers === undefined) {
-                return yield* new Runtime.InitializationError({
+                return yield* new InitializationError({
                   cause: undefined,
                   message: `Consumer "${consumer.name}" has no handler`
                 });
@@ -877,7 +879,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
               session.alive
                 ? Effect.void
                 : Effect.fail(
-                    new Runtime.ConnectionError({ cause: undefined, message: "Connection was lost while setting up" })
+                    new ConnectionError({ cause: undefined, message: "Connection was lost while setting up" })
                   )
             )
           ),
@@ -1024,7 +1026,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
 
       // Broker contract
 
-      const start = ({ graph, handlers }: { graph: Runtime.MessageGraph; handlers: Broker.HandlerRegistry }) =>
+      const start = ({ graph, handlers }: { graph: MessageGraph; handlers: HandlerRegistry }) =>
         Effect.gen(function* () {
           startArgs = { graph, handlers };
 
@@ -1049,7 +1051,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
             Effect.tryPromise({
               try: () => handle.cancel(),
               catch: (cause) =>
-                new Runtime.ConnectionError({
+                new ConnectionError({
                   cause,
                   message: "Failed to cancel RabbitMQ consumer"
                 })
@@ -1068,8 +1070,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
         const results = yield* Effect.forEach(consumers, (handle) =>
           Effect.tryPromise({
             try: () => handle.close(),
-            catch: (cause) =>
-              new Runtime.ConnectionError({ cause, message: "Failed to close RabbitMQ consumer channel" })
+            catch: (cause) => new ConnectionError({ cause, message: "Failed to close RabbitMQ consumer channel" })
           }).pipe(Effect.result)
         );
 

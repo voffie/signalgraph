@@ -123,18 +123,9 @@ export default defineConfig({
       env: { svelte: true }
     },
     {
-      // Defer namespace import changes until the package conventions are reviewed.
-      files: ["packages/**/*", "examples/**/*", "vitest.config.ts"],
-      rules: { "import/no-namespace": "off" }
-    },
-    {
-      // Keep the new import style and promise checks out of the examples pass.
-      files: ["examples/**/*", "vitest.config.ts"],
-      rules: {
-        "import/consistent-type-specifier-style": "off",
-        "typescript/consistent-type-imports": ["error", { fixStyle: "inline-type-imports" }],
-        "typescript/no-floating-promises": "off"
-      }
+      // Match the runtime import emitted by the client generator.
+      files: ["packages/adapter/rabbitmq/test/fixtures/generated.ts"],
+      rules: { "import/no-namespace": ["error", { ignore: ["signalgraph/runtime"] }] }
     },
     {
       // The static CI job lints examples before their clients are generated.

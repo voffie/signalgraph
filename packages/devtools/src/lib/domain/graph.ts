@@ -55,7 +55,7 @@ export function buildGraph(trace: Trace): Graph {
         break;
       }
 
-      case "consume":
+      case "consume": {
         const consumerName = getAttribute(span.attributes, "signalgraph.consumer.name");
 
         if (consumerName) {
@@ -63,6 +63,7 @@ export function buildGraph(trace: Trace): Graph {
         }
 
         break;
+      }
 
       default:
         continue; // unrecognized span kind - ignore rather than fail the whole trace

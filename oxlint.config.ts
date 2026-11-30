@@ -120,7 +120,8 @@ export default defineConfig({
   overrides: [
     {
       files: ["packages/devtools/**/*.svelte"],
-      env: { svelte: true }
+      env: { svelte: true },
+      rules: { "import/no-namespace": ["error", { ignore: ["#lib/components/ui/**"] }] }
     },
     {
       // Match the runtime import emitted by the client generator.

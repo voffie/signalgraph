@@ -10,7 +10,7 @@ const program = Effect.gen(function* () {
   yield* client.orderCreated.publish({ orderId: 1 });
 });
 
-Effect.runPromise(
+await Effect.runPromise(
   program.pipe(
     Effect.provide(
       RabbitMQBroker({

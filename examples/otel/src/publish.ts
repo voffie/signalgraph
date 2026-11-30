@@ -13,7 +13,7 @@ const program = Effect.gen(function* () {
   });
 });
 
-Effect.runPromise(
+await Effect.runPromise(
   program.pipe(
     Effect.provide(
       Layer.merge(

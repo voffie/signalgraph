@@ -2,7 +2,28 @@
   "name": "@signalgraph/adapter-cloudflare",
   "version": "0.1.0",
   "description": "Cloudflare Queues adapter for SignalGraph",
+  "keywords": [
+    "adapter",
+    "cloudflare",
+    "effect",
+    "event-driven",
+    "message-broker",
+    "typescript"
+  ],
+  "homepage": "https://github.com/voffie/signalgraph#readme",
+  "bugs": {
+    "url": "https://github.com/voffie/signalgraph/issues"
+  },
   "license": "MIT",
+  "author": {
+    "name": "Viktor Söderborg",
+    "url": "https://github.com/voffie"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/voffie/signalgraph.git",
+    "directory": "packages/adapter/rabbitmq"
+  },
   "files": [
     "dist"
   ],

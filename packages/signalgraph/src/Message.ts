@@ -4,7 +4,7 @@ import { Data, Schema } from "effect";
  * A payload codec with any decoded and encoded value types. Both directions must run without
  * contextual services. Schema failures are reported separately as SchemaError.
  */
-export type MessageSchema = Schema.Codec<unknown, unknown, never, never>;
+export type MessageSchema = Schema.Codec<unknown>;
 
 /** Structural input used when inspecting declarations imported from a project module. */
 export const MessageDeclaration = Schema.TaggedStruct("Message", {

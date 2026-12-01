@@ -153,7 +153,6 @@ export default defineConfig({
       // Defer the remaining package findings after the readability changes.
       files: ["packages/**/*"],
       rules: {
-        "typescript/no-unnecessary-type-arguments": "off",
         "typescript/no-unnecessary-type-parameters": "off",
         "typescript/no-unsafe-assignment": "off",
         "typescript/no-unsafe-call": "off",

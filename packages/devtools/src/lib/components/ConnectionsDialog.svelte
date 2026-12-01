@@ -213,24 +213,24 @@
     }
   }
 
-  function focusStep(currentStep: Step) {
-    tick().then(() => {
-      if (currentStep === "list") {
-        listEl?.focus();
-      }
+  async function focusStep(currentStep: Step) {
+    await tick();
 
-      if (currentStep === "name") {
-        nameInputEl?.focus();
-      }
+    if (currentStep === "list") {
+      listEl?.focus();
+    }
 
-      if (currentStep === "vendor") {
-        vendorListEl?.focus();
-      }
+    if (currentStep === "name") {
+      nameInputEl?.focus();
+    }
 
-      if (currentStep === "url") {
-        vendorUrlEl?.focus();
-      }
-    });
+    if (currentStep === "vendor") {
+      vendorListEl?.focus();
+    }
+
+    if (currentStep === "url") {
+      vendorUrlEl?.focus();
+    }
   }
 
   $effect(() => {
@@ -239,7 +239,7 @@
     }
 
     const currentStep = step;
-    focusStep(currentStep);
+    void focusStep(currentStep);
   });
 </script>
 
@@ -247,7 +247,7 @@
   <Dialog.Content
     onOpenAutoFocus={(event) => {
       event.preventDefault();
-      focusStep(step);
+      void focusStep(step);
     }}
     class="flex max-w-md flex-col gap-4 p-5">
     {#if step === "list"}

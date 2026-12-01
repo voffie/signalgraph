@@ -148,7 +148,6 @@ export default defineConfig({
       // Defer the remaining package findings after the readability changes.
       files: ["packages/**/*"],
       rules: {
-        "promise/always-return": "off",
         "typescript/consistent-return": "off",
         "typescript/no-unnecessary-type-arguments": "off",
         "typescript/no-unnecessary-type-parameters": "off",

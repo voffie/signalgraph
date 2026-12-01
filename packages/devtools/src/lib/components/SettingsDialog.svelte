@@ -95,16 +95,16 @@
     }
   }
 
-  function focusStep(currentStep: Step) {
-    tick().then(() => {
-      if (currentStep === "settings") {
-        listEl?.focus();
-      }
+  async function focusStep(currentStep: Step) {
+    await tick();
 
-      if (currentStep === "lookback") {
-        valueListEl?.focus();
-      }
-    });
+    if (currentStep === "settings") {
+      listEl?.focus();
+    }
+
+    if (currentStep === "lookback") {
+      valueListEl?.focus();
+    }
   }
 
   $effect(() => {
@@ -121,7 +121,7 @@
       );
     }
 
-    focusStep(currentStep);
+    void focusStep(currentStep);
   });
 </script>
 
@@ -129,7 +129,7 @@
   <Dialog.Content
     onOpenAutoFocus={(e) => {
       e.preventDefault();
-      focusStep(step);
+      void focusStep(step);
     }}
     class="flex max-w-md flex-col gap-4 p-5">
     {#if step === "settings"}

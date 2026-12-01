@@ -1,3 +1,5 @@
+import { setTimeout } from "node:timers/promises";
+
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "@effect/vitest";
 import { RabbitMQBroker } from "@signalgraph/adapter-rabbitmq";
 import { RabbitMQContainer } from "@testcontainers/rabbitmq";
@@ -77,7 +79,7 @@ async function closeAllConnections(container: StartedRabbitMQContainer): Promise
       return;
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await setTimeout(500);
   }
 
   throw new Error("No RabbitMQ connection showed up in the management API");
@@ -102,7 +104,7 @@ async function getConnectionNames(container: StartedRabbitMQContainer): Promise<
       return connections.map((connection) => String(connection.name)).sort();
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await setTimeout(500);
   }
 
   throw new Error("No RabbitMQ connection showed up in the management API");

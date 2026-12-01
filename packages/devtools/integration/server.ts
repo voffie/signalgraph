@@ -13,6 +13,7 @@ const port = Number(process.env.PORT ?? 4300);
 const server = createServer((req, res) => {
   req.headers[protocolHeader] ??= "http";
 
+  // oxlint-disable-next-line typescript/no-unsafe-call -- SvelteKit's generated handler has no type declaration.
   handler(req, res, () => {
     res.statusCode = 404;
     res.end();

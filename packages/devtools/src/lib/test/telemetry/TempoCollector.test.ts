@@ -133,7 +133,7 @@ describe("TempoCollector", () => {
         collector.listTraces({
           start: 100,
           end: 200,
-          service: ['orders "worker"', "payments\\worker"]
+          service: ['orders "worker"', String.raw`payments\worker`]
         })
       )
     ).resolves.toEqual([
@@ -151,7 +151,7 @@ describe("TempoCollector", () => {
     expect(searchUrl.searchParams.get("start")).toBe("100");
     expect(searchUrl.searchParams.get("end")).toBe("200");
     expect(searchUrl.searchParams.get("q")).toBe(
-      '{ (resource.service.name = "orders \\"worker\\"" || resource.service.name = "payments\\\\worker") }'
+      String.raw`{ (resource.service.name = "orders \"worker\"" || resource.service.name = "payments\\worker") }`
     );
   });
 

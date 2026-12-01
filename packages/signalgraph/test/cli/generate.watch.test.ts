@@ -32,7 +32,7 @@ async function waitForOutput(outputPath: string, needle: string, label: string, 
   await waitFor(
     async () => {
       try {
-        return (await readFile(outputPath, "utf-8")).includes(needle);
+        return (await readFile(outputPath, "utf8")).includes(needle);
       } catch {
         return false;
       }

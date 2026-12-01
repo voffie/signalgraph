@@ -153,7 +153,6 @@ export default defineConfig({
       // Defer the remaining package findings after the readability changes.
       files: ["packages/**/*"],
       rules: {
-        "typescript/no-unsafe-return": "off",
         "unicorn/catch-error-name": "off",
         "unicorn/no-empty-file": "off",
         "unicorn/no-useless-spread": "off",

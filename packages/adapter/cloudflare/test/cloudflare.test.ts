@@ -97,7 +97,7 @@ describe("Cloudflare Queues adapter", () => {
 
       const batch = makeBatch(env.SIGNALGRAPH_QUEUE_NAME_BILLING, [invalid, initial, second, exhausted, delivered]);
 
-      const analytics = vi.fn();
+      const analytics = vi.fn<() => void>();
       const billing = vi.fn<(orderId: number, attempt: number) => void>();
 
       yield* Effect.gen(function* () {

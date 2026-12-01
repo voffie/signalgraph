@@ -35,9 +35,9 @@ async function getExistingQueues(container: StartedRabbitMQContainer): Promise<A
     throw new Error(`Failed to list RabbitMQ queues: ${response.status} ${response.statusText}`);
   }
 
-  const data = await response.json();
+  const queues = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({ name: Schema.String })))(await response.json());
 
-  return data.map(({ name }: { name: string }) => name);
+  return queues.map(({ name }) => name);
 }
 
 async function getQueueMessageCount(container: StartedRabbitMQContainer, queue: string): Promise<number> {

@@ -45,7 +45,10 @@ export function trackBrokerDeliveries(): InFlight {
   };
 
   const releaseAll = () => {
-    for (const release of [...active]) {
+    // An idle waiter can register a new delivery while these releases run.
+    const releases = [...active];
+
+    for (const release of releases) {
       release();
     }
   };

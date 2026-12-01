@@ -1,3 +1,4 @@
+import { Effect, Fiber } from "effect";
 import { trackBrokerDeliveries } from "signalgraph/broker";
 import { expect, it } from "vitest";
 
@@ -32,3 +33,18 @@ it.each(orders.map((order) => ({ order })))(
     expect(tracker.count()).toBe(0);
   }
 );
+
+it("keeps a new delivery registered by an idle waiter during releaseAll", () => {
+  const tracker = trackBrokerDeliveries();
+  tracker.enter();
+
+  const nextDelivery = Effect.runFork(tracker.awaitIdle.pipe(Effect.andThen(Effect.sync(tracker.enter))));
+
+  tracker.releaseAll();
+
+  const releaseNext = Effect.runSync(Fiber.join(nextDelivery));
+  expect(tracker.count()).toBe(1);
+
+  releaseNext();
+  expect(tracker.count()).toBe(0);
+});

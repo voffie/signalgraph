@@ -404,8 +404,8 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
                   if (!accepted) {
                     drained ??= Deferred.makeUnsafe<void>();
                   }
-                } catch (cause) {
-                  resume(Effect.fail(new ConnectionError({ cause, message: "Failed to publish message" })));
+                } catch (error) {
+                  resume(Effect.fail(new ConnectionError({ cause: error, message: "Failed to publish message" })));
                 }
               });
             });

@@ -896,7 +896,7 @@ describe("RabbitMQBroker", () => {
                 orderId: Schema.Number
               })
             )
-          )(msg.content.toString("utf-8"));
+          )(msg.content.toString("utf8"));
 
           expect(attempts).toStrictEqual([1, 2]);
           expect(msg.properties.headers?.[RETRY_ATTEMPT_HEADER]).toBe(2);

@@ -240,7 +240,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
             )
           );
 
-          yield* publishConfirmed(message, "", Buffer.from(json, "utf-8"), {
+          yield* publishConfirmed(message, "", Buffer.from(json, "utf8"), {
             messageId: data.metadata.messageId,
             correlationId: data.metadata.correlationId,
             persistent: true,
@@ -682,7 +682,7 @@ export function RabbitMQBroker(options: RabbitMQOptions) {
               };
 
               yield* Effect.gen(function* () {
-                const payload = yield* decodePayload(msg.content.toString("utf-8"));
+                const payload = yield* decodePayload(msg.content.toString("utf8"));
 
                 const dispatch = Effect.gen(function* () {
                   for (const handler of consumerHandlers) {

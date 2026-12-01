@@ -153,7 +153,6 @@ export default defineConfig({
       // Defer the remaining package findings after the readability changes.
       files: ["packages/**/*"],
       rules: {
-        "unicorn/catch-error-name": "off",
         "unicorn/no-empty-file": "off",
         "unicorn/no-useless-spread": "off",
         "unicorn/prefer-string-raw": "off",

@@ -57,11 +57,9 @@ export default defineConfig({
     "unicorn/prefer-add-event-listener": "off",
     "unicorn/prefer-set-has": "off",
     "no-underscore-dangle": "off",
-    "typescript/no-explicit-any": "off",
     "typescript/no-empty-interface": "off",
     "typescript/ban-ts-comment": "off",
     "typescript/no-namespace": "off",
-    "typescript/no-non-null-assertion": "off",
     "typescript/no-dynamic-delete": "off",
     "typescript/no-invalid-void-type": "off",
     "typescript/no-unsafe-function-type": "off",
@@ -83,9 +81,9 @@ export default defineConfig({
       }
     ],
     "oxc/no-accumulating-spread": "error",
-    // The pinned tsrs backend cannot run this rule enabled by the correctness category.
-    "typescript/no-unsafe-class-instance-assignment": "off",
+    // Recognize Effect's test helpers as Vitest test blocks.
     "vitest/no-standalone-expect": ["error", { additionalTestBlockFunctions: ["it.effect", "it.live"] }],
+    // Vitest accepts an optional failure message as the second assertion argument.
     "vitest/valid-expect": ["error", { maxArgs: 2 }],
     // Local rules.
     "anti-slop/no-module-mocking": "error",
@@ -112,8 +110,6 @@ export default defineConfig({
     "!.github",
     "!.github/**/*",
     "!.gitignore",
-    "oxlint.config.ts",
-    "!oxfmtrc.json",
     "packages/devtools/src/lib/components/ui/**/*",
     "tools/oxlint/anti-slop/**"
   ],
@@ -148,12 +144,6 @@ export default defineConfig({
       // TypeScript's noImplicitReturns handles exhaustive switches and Effect failure paths.
       files: ["packages/**/*"],
       rules: { "typescript/consistent-return": "off" }
-    },
-    {
-      files: ["**/{test}"],
-      rules: {
-        "eslint/no-console": "off"
-      }
     }
   ]
 });

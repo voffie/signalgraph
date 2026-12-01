@@ -145,10 +145,14 @@ export default defineConfig({
       }
     },
     {
+      // TypeScript's noImplicitReturns handles exhaustive switches and Effect failure paths.
+      files: ["packages/**/*"],
+      rules: { "typescript/consistent-return": "off" }
+    },
+    {
       // Defer the remaining package findings after the readability changes.
       files: ["packages/**/*"],
       rules: {
-        "typescript/consistent-return": "off",
         "typescript/no-unnecessary-type-arguments": "off",
         "typescript/no-unnecessary-type-parameters": "off",
         "typescript/no-unsafe-assignment": "off",

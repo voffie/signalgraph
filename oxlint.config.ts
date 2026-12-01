@@ -153,7 +153,6 @@ export default defineConfig({
       // Defer the remaining package findings after the readability changes.
       files: ["packages/**/*"],
       rules: {
-        "unicorn/prefer-string-replace-all": "off",
         "unicorn/text-encoding-identifier-case": "off",
         "vitest/require-mock-type-parameters": "off"
       }

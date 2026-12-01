@@ -112,7 +112,7 @@ describe("signalgraph generate --watch", () => {
     });
 
     expect(result.status).toBe(1);
-    expect((result.stdout + result.stderr).replace(/\s+/g, " ")).toContain(expectedError);
+    expect((result.stdout + result.stderr).replaceAll(/\s+/g, " ")).toContain(expectedError);
   });
 
   it("regenerates after a schema edit and preserves publish and handler payload types", async () => {

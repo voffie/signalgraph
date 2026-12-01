@@ -5,15 +5,6 @@ import { TempoCollector } from "#lib/telemetry/traces/tempo/TempoCollector.js";
 
 const fetchMock = vi.fn();
 
-function jsonResponse<T>(body: T, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "Content-Type": "application/json"
-    }
-  });
-}
-
 const tempoTrace = {
   trace: {
     resourceSpans: [
@@ -67,7 +58,7 @@ describe("TempoCollector", () => {
   });
 
   it("returns null when a requested trace does not exist", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({}, 404));
+    fetchMock.mockResolvedValueOnce(Response.json({}, { status: 404 }));
 
     const collector = new TempoCollector("http://localhost:3200");
 
@@ -77,7 +68,7 @@ describe("TempoCollector", () => {
   });
 
   it("returns null when the latest-trace search finds no traces", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ traces: [] }));
+    fetchMock.mockResolvedValueOnce(Response.json({ traces: [] }));
 
     const collector = new TempoCollector("http://localhost:3200");
 
@@ -95,7 +86,7 @@ describe("TempoCollector", () => {
   it("searches for the latest trace and then fetches that trace", async () => {
     fetchMock
       .mockResolvedValueOnce(
-        jsonResponse({
+        Response.json({
           traces: [
             {
               traceID: "latest-trace-id"
@@ -103,7 +94,7 @@ describe("TempoCollector", () => {
           ]
         })
       )
-      .mockResolvedValueOnce(jsonResponse(tempoTrace));
+      .mockResolvedValueOnce(Response.json(tempoTrace));
 
     const collector = new TempoCollector("http://localhost:3200");
 
@@ -122,7 +113,7 @@ describe("TempoCollector", () => {
 
   it("normalizes listed trace summaries and sends service filters to Tempo", async () => {
     fetchMock.mockResolvedValueOnce(
-      jsonResponse({
+      Response.json({
         traces: [
           {
             traceID: "trace-1",
@@ -165,9 +156,9 @@ describe("TempoCollector", () => {
   });
 
   it.each([
-    [jsonResponse({}, 500), "Unavailable"],
-    [jsonResponse({}, 403), "RejectedRequest"],
-    [jsonResponse({ traces: [{ traceID: "missing-summary-fields" }] }), "InvalidResponse"]
+    [Response.json({}, { status: 500 }), "Unavailable"],
+    [Response.json({}, { status: 403 }), "RejectedRequest"],
+    [Response.json({ traces: [{ traceID: "missing-summary-fields" }] }), "InvalidResponse"]
   ])("classifies trace-list failures as %s", async (response, reason) => {
     fetchMock.mockResolvedValueOnce(response);
 

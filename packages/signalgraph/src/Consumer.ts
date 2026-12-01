@@ -26,6 +26,7 @@ export type RetryPolicy =
     };
 
 /** Associates a named handler with a message definition and delivery policy. */
+// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- The instance preserves the caller's literal name and message type.
 export class Consumer<Name extends string, TMessage extends AnyMessage> extends Data.TaggedClass("Consumer")<{
   readonly name: Name;
   readonly message: TMessage;

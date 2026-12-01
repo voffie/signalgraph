@@ -13,6 +13,7 @@ export const MessageDeclaration = Schema.TaggedStruct("Message", {
 });
 
 /** Associates a stable broker message name with its payload decoder. */
+// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- The instance preserves the caller's literal name and payload schema.
 export class Message<Name extends string, TSchema extends MessageSchema> extends Data.TaggedClass("Message")<{
   readonly name: Name;
   readonly schema: TSchema;

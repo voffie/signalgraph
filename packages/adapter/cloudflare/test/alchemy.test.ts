@@ -53,10 +53,11 @@ it.effect("maps each consumer's retry and dead-letter policy to its own queue an
 
     const { resources } = stack;
 
+    // Alchemy's resource map exposes untyped props. The assertions below check the resolved values.
     const { bindings, analytics, billing } = yield* Effect.all({
-      bindings: evaluate(stack.output, deployedValues),
-      analytics: evaluate(resources["signalgraph-consumer-analytics"]?.Props, deployedValues),
-      billing: evaluate(resources["signalgraph-consumer-billing"]?.Props, deployedValues)
+      bindings: evaluate<typeof stack.output>(stack.output, deployedValues),
+      analytics: evaluate<unknown>(resources["signalgraph-consumer-analytics"]?.Props, deployedValues),
+      billing: evaluate<unknown>(resources["signalgraph-consumer-billing"]?.Props, deployedValues)
     }).pipe(Effect.provide(state));
 
     expect(bindings).toEqual({

@@ -150,13 +150,6 @@ export default defineConfig({
       rules: { "typescript/consistent-return": "off" }
     },
     {
-      // Defer the remaining package findings after the readability changes.
-      files: ["packages/**/*"],
-      rules: {
-        "vitest/require-mock-type-parameters": "off"
-      }
-    },
-    {
       files: ["**/{test}"],
       rules: {
         "eslint/no-console": "off"

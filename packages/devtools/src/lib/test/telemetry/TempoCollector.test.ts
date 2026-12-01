@@ -1,9 +1,9 @@
-import { Effect, Option } from "effect";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Effect, Option, Predicate } from "effect";
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TempoCollector } from "#lib/telemetry/traces/tempo/TempoCollector.js";
 
-const fetchMock = vi.fn();
+const fetchMock = vi.fn<typeof fetch>();
 
 const tempoTrace = {
   trace: {
@@ -76,7 +76,9 @@ describe("TempoCollector", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    const searchUrl = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    const url = fetchMock.mock.calls[0]?.[0];
+    assert(Predicate.isString(url), "Expected fetch to receive a URL string.");
+    const searchUrl = new URL(url);
 
     expect(searchUrl.pathname).toBe("/api/search");
     expect(searchUrl.searchParams.get("q")).toBe("{} with (most_recent=true)");
@@ -146,7 +148,9 @@ describe("TempoCollector", () => {
       }
     ]);
 
-    const searchUrl = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    const url = fetchMock.mock.calls[0]?.[0];
+    assert(Predicate.isString(url), "Expected fetch to receive a URL string.");
+    const searchUrl = new URL(url);
 
     expect(searchUrl.searchParams.get("start")).toBe("100");
     expect(searchUrl.searchParams.get("end")).toBe("200");

@@ -1,4 +1,5 @@
-import { Context, type Effect } from "effect";
+import { Context } from "effect";
+import type { Effect } from "effect";
 
 import type { MessageGraph } from "../runtime/client.ts";
 import type { ConnectionError, InitializationError, InvalidPayloadError } from "../runtime/errors.ts";

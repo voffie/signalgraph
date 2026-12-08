@@ -1,18 +1,9 @@
-import { Effect, Option } from "effect";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Effect, Option, Predicate } from "effect";
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TempoCollector } from "#lib/telemetry/traces/tempo/TempoCollector.js";
 
-const fetchMock = vi.fn();
-
-function jsonResponse<T>(body: T, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "Content-Type": "application/json"
-    }
-  });
-}
+const fetchMock = vi.fn<typeof fetch>();
 
 const tempoTrace = {
   trace: {
@@ -67,7 +58,7 @@ describe("TempoCollector", () => {
   });
 
   it("returns null when a requested trace does not exist", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({}, 404));
+    fetchMock.mockResolvedValueOnce(Response.json({}, { status: 404 }));
 
     const collector = new TempoCollector("http://localhost:3200");
 
@@ -77,7 +68,7 @@ describe("TempoCollector", () => {
   });
 
   it("returns null when the latest-trace search finds no traces", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ traces: [] }));
+    fetchMock.mockResolvedValueOnce(Response.json({ traces: [] }));
 
     const collector = new TempoCollector("http://localhost:3200");
 
@@ -85,7 +76,9 @@ describe("TempoCollector", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    const searchUrl = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    const url = fetchMock.mock.calls[0]?.[0];
+    assert(Predicate.isString(url), "Expected fetch to receive a URL string.");
+    const searchUrl = new URL(url);
 
     expect(searchUrl.pathname).toBe("/api/search");
     expect(searchUrl.searchParams.get("q")).toBe("{} with (most_recent=true)");
@@ -95,7 +88,7 @@ describe("TempoCollector", () => {
   it("searches for the latest trace and then fetches that trace", async () => {
     fetchMock
       .mockResolvedValueOnce(
-        jsonResponse({
+        Response.json({
           traces: [
             {
               traceID: "latest-trace-id"
@@ -103,7 +96,7 @@ describe("TempoCollector", () => {
           ]
         })
       )
-      .mockResolvedValueOnce(jsonResponse(tempoTrace));
+      .mockResolvedValueOnce(Response.json(tempoTrace));
 
     const collector = new TempoCollector("http://localhost:3200");
 
@@ -122,7 +115,7 @@ describe("TempoCollector", () => {
 
   it("normalizes listed trace summaries and sends service filters to Tempo", async () => {
     fetchMock.mockResolvedValueOnce(
-      jsonResponse({
+      Response.json({
         traces: [
           {
             traceID: "trace-1",
@@ -142,7 +135,7 @@ describe("TempoCollector", () => {
         collector.listTraces({
           start: 100,
           end: 200,
-          service: ['orders "worker"', "payments\\worker"]
+          service: ['orders "worker"', String.raw`payments\worker`]
         })
       )
     ).resolves.toEqual([
@@ -155,19 +148,21 @@ describe("TempoCollector", () => {
       }
     ]);
 
-    const searchUrl = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    const url = fetchMock.mock.calls[0]?.[0];
+    assert(Predicate.isString(url), "Expected fetch to receive a URL string.");
+    const searchUrl = new URL(url);
 
     expect(searchUrl.searchParams.get("start")).toBe("100");
     expect(searchUrl.searchParams.get("end")).toBe("200");
     expect(searchUrl.searchParams.get("q")).toBe(
-      '{ (resource.service.name = "orders \\"worker\\"" || resource.service.name = "payments\\\\worker") }'
+      String.raw`{ (resource.service.name = "orders \"worker\"" || resource.service.name = "payments\\worker") }`
     );
   });
 
   it.each([
-    [jsonResponse({}, 500), "Unavailable"],
-    [jsonResponse({}, 403), "RejectedRequest"],
-    [jsonResponse({ traces: [{ traceID: "missing-summary-fields" }] }), "InvalidResponse"]
+    [Response.json({}, { status: 500 }), "Unavailable"],
+    [Response.json({}, { status: 403 }), "RejectedRequest"],
+    [Response.json({ traces: [{ traceID: "missing-summary-fields" }] }), "InvalidResponse"]
   ])("classifies trace-list failures as %s", async (response, reason) => {
     fetchMock.mockResolvedValueOnce(response);
 

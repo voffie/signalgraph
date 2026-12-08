@@ -1,9 +1,9 @@
-import * as Cloudflare from "@alchemy.run/cloudflare";
+import { Providers, Worker } from "@alchemy.run/cloudflare";
 import { expect, it } from "@effect/vitest";
 import { declareCloudflareQueues } from "@signalgraph/adapter-cloudflare/alchemy";
-import * as Alchemy from "alchemy";
-import * as Output from "alchemy/Output";
-import * as Provider from "alchemy/Provider";
+import { inMemoryState, Stack, Stage } from "alchemy";
+import { evaluate } from "alchemy/Output";
+import { collection } from "alchemy/Provider";
 import { Effect, Layer, Schema } from "effect";
 import { consumer, message } from "signalgraph";
 
@@ -19,13 +19,13 @@ const Billing = consumer({
 
 it.effect("maps each consumer's retry and dead-letter policy to its own queue and Worker bindings", () =>
   Effect.gen(function* () {
-    const state = Alchemy.inMemoryState();
+    const state = inMemoryState();
 
-    const stack = yield* Alchemy.Stack(
+    const stack = yield* Stack(
       "Orders",
       {
         // Register resource declarations without installing any deployment providers.
-        providers: Layer.effect(Cloudflare.Providers, Provider.collection([])),
+        providers: Layer.effect(Providers, collection([])),
         state
       },
       Effect.gen(function* () {
@@ -33,7 +33,7 @@ it.effect("maps each consumer's retry and dead-letter policy to its own queue an
           "order.created": { definition: OrderCreated, consumers: [Analytics, Billing] }
         }).pipe(Effect.orDie);
 
-        const worker = yield* Cloudflare.Worker("App", {
+        const worker = yield* Worker("App", {
           main: "./worker.ts",
           env: queues.workerBindings
         });
@@ -42,7 +42,7 @@ it.effect("maps each consumer's retry and dead-letter policy to its own queue an
 
         return queues.workerBindings;
       })
-    ).pipe(Effect.provideService(Alchemy.Stage, "test"));
+    ).pipe(Effect.provideService(Stage, "test"));
 
     const deployedValues = {
       App: { workerName: "deployed-orders" },
@@ -53,10 +53,11 @@ it.effect("maps each consumer's retry and dead-letter policy to its own queue an
 
     const { resources } = stack;
 
+    // Alchemy's resource map exposes untyped props. The assertions below check the resolved values.
     const { bindings, analytics, billing } = yield* Effect.all({
-      bindings: Output.evaluate(stack.output, deployedValues),
-      analytics: Output.evaluate(resources["signalgraph-consumer-analytics"]?.Props, deployedValues),
-      billing: Output.evaluate(resources["signalgraph-consumer-billing"]?.Props, deployedValues)
+      bindings: evaluate<typeof stack.output>(stack.output, deployedValues),
+      analytics: evaluate<unknown>(resources["signalgraph-consumer-analytics"]?.Props, deployedValues),
+      billing: evaluate<unknown>(resources["signalgraph-consumer-billing"]?.Props, deployedValues)
     }).pipe(Effect.provide(state));
 
     expect(bindings).toEqual({

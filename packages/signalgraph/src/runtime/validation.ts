@@ -25,7 +25,9 @@ export function validateConsumers(graph: MessageGraph) {
           });
         }
 
-        if (retry === undefined) continue;
+        if (retry === undefined) {
+          continue;
+        }
 
         const delays =
           retry.type === "fixed" ? [retry.delay] : [retry.initialDelay, retry.maxDelay ?? retry.initialDelay];

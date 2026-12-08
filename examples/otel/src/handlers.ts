@@ -22,7 +22,7 @@ const program = Effect.gen(function* () {
   yield* client.listen({ integrations: [Devtools({ port: 4300, host: "127.0.0.1", databasePath: "/tmp/dt.db" })] });
 });
 
-Effect.runPromise(
+await Effect.runPromise(
   program.pipe(
     Effect.provide(
       Layer.merge(

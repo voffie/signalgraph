@@ -41,7 +41,9 @@
   let valueListEl: HTMLDivElement | undefined = $state();
 
   $effect(() => {
-    if (step === "settings") listEl?.focus();
+    if (step === "settings") {
+      listEl?.focus();
+    }
 
     if (step === "lookback") {
       valueIndex = Math.max(
@@ -93,16 +95,22 @@
     }
   }
 
-  function focusStep(currentStep: Step) {
-    tick().then(() => {
-      if (currentStep === "settings") listEl?.focus();
+  async function focusStep(currentStep: Step) {
+    await tick();
 
-      if (currentStep === "lookback") valueListEl?.focus();
-    });
+    if (currentStep === "settings") {
+      listEl?.focus();
+    }
+
+    if (currentStep === "lookback") {
+      valueListEl?.focus();
+    }
   }
 
   $effect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
 
     const currentStep = step;
 
@@ -113,7 +121,7 @@
       );
     }
 
-    focusStep(currentStep);
+    void focusStep(currentStep);
   });
 </script>
 
@@ -121,7 +129,7 @@
   <Dialog.Content
     onOpenAutoFocus={(e) => {
       e.preventDefault();
-      focusStep(step);
+      void focusStep(step);
     }}
     class="flex max-w-md flex-col gap-4 p-5">
     {#if step === "settings"}

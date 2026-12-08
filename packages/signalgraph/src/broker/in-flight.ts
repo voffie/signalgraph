@@ -20,17 +20,23 @@ export function trackBrokerDeliveries(): InFlight {
   const waiters = new Set<() => void>();
 
   const notifyIfIdle = () => {
-    if (active.size > 0) return;
+    if (active.size > 0) {
+      return;
+    }
 
     const ready = [...waiters];
     waiters.clear();
 
-    for (const waiter of ready) waiter();
+    for (const waiter of ready) {
+      waiter();
+    }
   };
 
   const enter = () => {
     const release = () => {
-      if (active.delete(release)) notifyIfIdle();
+      if (active.delete(release)) {
+        notifyIfIdle();
+      }
     };
 
     active.add(release);
@@ -39,11 +45,18 @@ export function trackBrokerDeliveries(): InFlight {
   };
 
   const releaseAll = () => {
-    for (const release of [...active]) release();
+    // An idle waiter can register a new delivery while these releases run.
+    const releases = [...active];
+
+    for (const release of releases) {
+      release();
+    }
   };
 
   const awaitIdle = Effect.callback<void>((resume) => {
-    if (active.size === 0) return resume(Effect.void);
+    if (active.size === 0) {
+      return resume(Effect.void);
+    }
 
     const notify = () => resume(Effect.void);
     waiters.add(notify);

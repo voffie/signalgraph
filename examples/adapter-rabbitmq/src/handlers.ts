@@ -18,7 +18,7 @@ const program = Effect.gen(function* () {
   yield* client.listen();
 });
 
-Effect.runPromise(
+await Effect.runPromise(
   program.pipe(
     Effect.provide(
       RabbitMQBroker({

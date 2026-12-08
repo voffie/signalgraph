@@ -38,7 +38,9 @@
   function selectSearchField(value: string) {
     const selected = SEARCH_FIELDS.find((field) => field.value === value);
 
-    if (selected !== undefined) onSearchFieldChange(selected.value);
+    if (selected !== undefined) {
+      onSearchFieldChange(selected.value);
+    }
   }
 </script>
 

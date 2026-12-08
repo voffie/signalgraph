@@ -32,7 +32,7 @@ async function waitForOutput(outputPath: string, needle: string, label: string, 
   await waitFor(
     async () => {
       try {
-        return (await readFile(outputPath, "utf-8")).includes(needle);
+        return (await readFile(outputPath, "utf8")).includes(needle);
       } catch {
         return false;
       }
@@ -108,11 +108,11 @@ describe("signalgraph generate --watch", () => {
     const result = spawnSync(process.execPath, ["--import", "tsx", cliPath, "generate"], {
       cwd: directory,
       encoding: "utf8",
-      timeout: 5_000
+      timeout: 5000
     });
 
     expect(result.status).toBe(1);
-    expect((result.stdout + result.stderr).replace(/\s+/g, " ")).toContain(expectedError);
+    expect((result.stdout + result.stderr).replaceAll(/\s+/g, " ")).toContain(expectedError);
   });
 
   it("regenerates after a schema edit and preserves publish and handler payload types", async () => {

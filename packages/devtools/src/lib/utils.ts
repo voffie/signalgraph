@@ -1,7 +1,9 @@
-import { clsx, type ClassValue } from "clsx";
+import { clsx } from "clsx";
+import type { ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
-import { NODE_WIDTH, NODE_HEIGHT, type PositionedGraphNode } from "./domain/layout";
+import { NODE_WIDTH, NODE_HEIGHT } from "./domain/layout";
+import type { PositionedGraphNode } from "./domain/layout";
 import type { SearchField } from "./types";
 
 /** Combines Tailwind classes, preferring later classes when they conflict. */

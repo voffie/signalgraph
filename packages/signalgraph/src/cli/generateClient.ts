@@ -1,7 +1,7 @@
 import { Effect, FileSystem, Path } from "effect";
 
 import type { Config } from "../config/index.ts";
-import * as Naming from "../internal/naming.ts";
+import { toPropertyName, toTypeName } from "../internal/naming.ts";
 import type { SchemaData } from "./loadSchema.ts";
 
 const indent = (text: string, spaces = 2) =>
@@ -12,19 +12,17 @@ const indent = (text: string, spaces = 2) =>
 
 function generateMessageEntries(messages: SchemaData["messages"]) {
   return [...messages.keys()].map(
-    (name, i) => `${JSON.stringify(Naming.toPropertyName(name))}: message(${JSON.stringify(name)}, message${i})`
+    (name, i) => `${JSON.stringify(toPropertyName(name))}: message(${JSON.stringify(name)}, message${i})`
   );
 }
 
 function generateConsumerEntries(consumers: SchemaData["consumers"]) {
-  return [...consumers.keys()].map(
-    (name, i) => `${JSON.stringify(Naming.toPropertyName(name))}: consumer(consumer${i})`
-  );
+  return [...consumers.keys()].map((name, i) => `${JSON.stringify(toPropertyName(name))}: consumer(consumer${i})`);
 }
 
 function generateTypeAliases(messageExportNames: SchemaData["messageExportNames"]) {
   return [...messageExportNames.keys()].map(
-    (name, i) => `export type ${Naming.toTypeName(name)}Payload = typeof message${i}.schema.Type;`
+    (name, i) => `export type ${toTypeName(name)}Payload = typeof message${i}.schema.Type;`
   );
 }
 

@@ -4,7 +4,7 @@ import { Data, Schema } from "effect";
  * A payload codec with any decoded and encoded value types. Both directions must run without
  * contextual services. Schema failures are reported separately as SchemaError.
  */
-export type MessageSchema = Schema.Codec<unknown, unknown, never, never>;
+export type MessageSchema = Schema.Codec<unknown>;
 
 /** Structural input used when inspecting declarations imported from a project module. */
 export const MessageDeclaration = Schema.TaggedStruct("Message", {
@@ -13,6 +13,7 @@ export const MessageDeclaration = Schema.TaggedStruct("Message", {
 });
 
 /** Associates a stable broker message name with its payload decoder. */
+// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- The instance preserves the caller's literal name and payload schema.
 export class Message<Name extends string, TSchema extends MessageSchema> extends Data.TaggedClass("Message")<{
   readonly name: Name;
   readonly schema: TSchema;

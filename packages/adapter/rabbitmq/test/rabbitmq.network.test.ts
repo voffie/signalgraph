@@ -1,9 +1,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "@effect/vitest";
 import { RabbitMQBroker } from "@signalgraph/adapter-rabbitmq";
-import { RabbitMQContainer, type StartedRabbitMQContainer } from "@testcontainers/rabbitmq";
-import { ToxiProxyContainer, type StartedToxiProxyContainer } from "@testcontainers/toxiproxy";
+import { RabbitMQContainer } from "@testcontainers/rabbitmq";
+import type { StartedRabbitMQContainer } from "@testcontainers/rabbitmq";
+import { ToxiProxyContainer } from "@testcontainers/toxiproxy";
+import type { StartedToxiProxyContainer } from "@testcontainers/toxiproxy";
 import { Deferred, Effect, Exit, Fiber } from "effect";
-import { Network, type StartedNetwork } from "testcontainers";
+import { Network } from "testcontainers";
+import type { StartedNetwork } from "testcontainers";
 
 import { makeClient } from "./helpers.ts";
 
@@ -52,7 +55,7 @@ describe("RabbitMQBroker over an unreliable network", () => {
       .start();
     toxiproxy = await new ToxiProxyContainer("ghcr.io/shopify/toxiproxy:2.12.0").withNetwork(network).start();
     proxy = await toxiproxy.createProxy({ name: "rabbitmq", upstream: "rabbitmq:5672" });
-  }, 120000);
+  }, 120_000);
 
   afterEach(async () => {
     await removeBlackhole();
@@ -86,7 +89,7 @@ describe("RabbitMQBroker over an unreliable network", () => {
         yield* Fiber.join(publishing);
         expect(yield* Deferred.await(received)).toBe(7);
       }).pipe(Effect.provide(broker())),
-    60000
+    60_000
   );
 
   it.live(
@@ -103,7 +106,7 @@ describe("RabbitMQBroker over an unreliable network", () => {
         const exit = yield* Effect.exit(client.orderCreated.publish({ orderId: 1 }));
         expect(Exit.isFailure(exit)).toBe(true);
       }).pipe(Effect.provide(broker({ publishWaitTimeout: "500 millis" }))),
-    60000
+    60_000
   );
 
   it.live(
@@ -146,7 +149,9 @@ describe("RabbitMQBroker over an unreliable network", () => {
         for (let i = 0; i < 100; i++) {
           yield* Effect.sleep("100 millis");
 
-          if (interrupted) break;
+          if (interrupted) {
+            break;
+          }
         }
 
         expect(interrupted).toBe(true);
@@ -155,7 +160,7 @@ describe("RabbitMQBroker over an unreliable network", () => {
         yield* Deferred.await(redelivered);
         expect(invocations).toBe(2);
       }).pipe(Effect.provide(broker({ heartbeat: 1 }))),
-    60000
+    60_000
   );
 
   it.live(
@@ -177,6 +182,6 @@ describe("RabbitMQBroker over an unreliable network", () => {
         yield* Effect.promise(() => proxy.setEnabled(true));
         yield* Deferred.await(up);
       }),
-    60000
+    60_000
   );
 });

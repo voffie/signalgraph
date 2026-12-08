@@ -65,13 +65,17 @@
   const hasGraphNodes = $derived(positionedNodes.length > 0);
 
   $effect(() => {
-    if (hasGraphNodes) tick().then(handleFitView);
+    if (hasGraphNodes) {
+      tick().then(handleFitView);
+    }
   });
 
   $effect(() => {
     const el = svgEl;
 
-    if (!el) return;
+    if (!el) {
+      return;
+    }
 
     const handler = (e: WheelEvent) => {
       e.preventDefault();
@@ -87,7 +91,9 @@
   function handleFitView() {
     const canvas = canvasEl;
 
-    if (!canvas || positionedNodes.length === 0) return;
+    if (!canvas || positionedNodes.length === 0) {
+      return;
+    }
 
     const { width, height } = canvas.getBoundingClientRect();
     const padding = 80;
@@ -110,7 +116,9 @@
   }
 
   function onPointerDown(e: PointerEvent) {
-    if (!svgEl) return;
+    if (!svgEl) {
+      return;
+    }
 
     panning = true;
     panRef = { x: e.clientX, y: e.clientY, tx: transform.x, ty: transform.y };
@@ -118,7 +126,10 @@
   }
 
   function onPointerMove(e: PointerEvent) {
-    if (!panning) return;
+    if (!panning) {
+      return;
+    }
+
     transform = {
       ...transform,
       x: panRef.tx + (e.clientX - panRef.x),
@@ -150,7 +161,9 @@
   }
 
   async function refreshTrace() {
-    if (refreshingTrace) return;
+    if (refreshingTrace) {
+      return;
+    }
 
     refreshingTrace = true;
 

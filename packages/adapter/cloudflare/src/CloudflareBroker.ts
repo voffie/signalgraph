@@ -1,10 +1,14 @@
 import type { MessageBatch, Queue } from "@cloudflare/workers-types";
 import { withSpanContext } from "@effect/opentelemetry/OtelTracer";
-import { type Cause, Effect, Fiber, FiberSet, Layer, Option, Predicate, Result, Schema } from "effect";
-import { Broker, type HandlerRegistry } from "signalgraph/broker";
-import { ConnectionError, InitializationError, InvalidPayloadError, type MessageGraph } from "signalgraph/runtime";
+import { Effect, Fiber, FiberSet, Layer, Option, Predicate, Result, Schema } from "effect";
+import type { Cause } from "effect";
+import { Broker } from "signalgraph/broker";
+import type { HandlerRegistry } from "signalgraph/broker";
+import { ConnectionError, InitializationError, InvalidPayloadError } from "signalgraph/runtime";
+import type { MessageGraph } from "signalgraph/runtime";
 
-import { deriveCloudflareQueueTopology, type CloudflareQueueBindingName } from "./topology.ts";
+import { deriveCloudflareQueueTopology } from "./topology.ts";
+import type { CloudflareQueueBindingName } from "./topology.ts";
 
 /** Queue bindings and physical queue names supplied by Cloudflare through Worker env. */
 export interface CloudflareQueueBindings {
@@ -63,9 +67,13 @@ const makeCloudflareBroker = Effect.fn(function* (
   let state: "ready" | "running" | "stopped" | "closed" = "ready";
 
   const stop = Effect.sync(() => {
-    if (state === "ready" && Option.isSome(pendingBatch)) pendingBatch.value.retryAll();
+    if (state === "ready" && Option.isSome(pendingBatch)) {
+      pendingBatch.value.retryAll();
+    }
 
-    if (state !== "closed") state = "stopped";
+    if (state !== "closed") {
+      state = "stopped";
+    }
   });
 
   const consumeBatch = Effect.fn(function* (batch: MessageBatch, handlers: HandlerRegistry) {
@@ -129,8 +137,11 @@ const makeCloudflareBroker = Effect.fn(function* (
                 Effect.gen(function* () {
                   const delaySeconds = entry.retryDelays[delivery.attempts - 1] ?? 0;
 
-                  if (delaySeconds > 0) delivery.retry({ delaySeconds });
-                  else delivery.retry();
+                  if (delaySeconds > 0) {
+                    delivery.retry({ delaySeconds });
+                  } else {
+                    delivery.retry();
+                  }
 
                   yield* Effect.logWarning("Cloudflare queue delivery failed", cause).pipe(
                     Effect.annotateLogs({
@@ -153,11 +164,15 @@ const makeCloudflareBroker = Effect.fn(function* (
   return Broker.of({
     start: ({ handlers }) =>
       Effect.gen(function* () {
-        if (state !== "ready") return;
+        if (state !== "ready") {
+          return;
+        }
 
         state = "running";
 
-        if (Option.isSome(pendingBatch)) yield* consumeBatch(pendingBatch.value, handlers);
+        if (Option.isSome(pendingBatch)) {
+          yield* consumeBatch(pendingBatch.value, handlers);
+        }
       }),
     stop,
     awaitIdle: FiberSet.awaitEmpty(fibers),
@@ -211,8 +226,11 @@ const makeCloudflareBroker = Effect.fn(function* (
           Effect.result
         );
 
-        if (Result.isFailure(outcome)) uncertain.push({ queue: queueName, cause: outcome.failure });
-        else confirmed.push(queueName);
+        if (Result.isFailure(outcome)) {
+          uncertain.push({ queue: queueName, cause: outcome.failure });
+        } else {
+          confirmed.push(queueName);
+        }
       }
 
       if (uncertain.length > 0) {

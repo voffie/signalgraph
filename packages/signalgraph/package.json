@@ -60,16 +60,16 @@
     "check": "tsc -b tsconfig.json"
   },
   "dependencies": {
-    "@effect/opentelemetry": "4.1.5",
-    "@effect/platform-node": "4.1.5",
+    "@effect/opentelemetry": "catalog:",
+    "@effect/platform-node": "catalog:",
     "@opentelemetry/api": "^1.9.1",
     "tsx": "^4.23.15"
   },
   "devDependencies": {
-    "@types/node": "^26.6.4",
-    "effect": "^4.1.5"
+    "@types/node": "catalog:",
+    "effect": "catalog:"
   },
   "peerDependencies": {
-    "effect": "^4.1.5"
+    "effect": "catalog:"
   }
 }

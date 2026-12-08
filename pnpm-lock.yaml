@@ -4,6 +4,30 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@alchemy.run/cloudflare':
+      specifier: 2.0.0-beta.87
+      version: 2.0.0-beta.87
+    '@cloudflare/workers-types':
+      specifier: ^5.20261123.1
+      version: 5.20261125.1
+    '@effect/opentelemetry':
+      specifier: 4.1.5
+      version: 4.1.5
+    '@effect/platform-node':
+      specifier: 4.1.5
+      version: 4.1.5
+    '@types/node':
+      specifier: ^26.6.4
+      version: 26.6.6
+    alchemy:
+      specifier: 2.0.0-beta.87
+      version: 2.0.0-beta.87
+    effect:
+      specifier: ^4.1.5
+      version: 4.1.5
+
 importers:
 
   .:
@@ -39,7 +63,7 @@ importers:
         specifier: ^1.86.0
         version: 1.95.0
       '@types/node':
-        specifier: ^26.6.4
+        specifier: 'catalog:'
         version: 26.6.6
       '@vitest/coverage-v8':
         specifier: ^5.0.3
@@ -48,7 +72,7 @@ importers:
         specifier: ^0.5.0
         version: 0.5.0(@babel/core@8.1.3)
       effect:
-        specifier: ^4.1.5
+        specifier: 'catalog:'
         version: 4.1.5
       oxfmt:
         specifier: ^0.72.0
@@ -85,26 +109,26 @@ importers:
   examples/adapter-cloudflare:
     dependencies:
       '@alchemy.run/cloudflare':
-        specifier: 2.0.0-beta.87
+        specifier: 'catalog:'
         version: 2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.4.0(@opentelemetry/api@1.10.0)))(@types/node@26.6.6)(alchemy@2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.4.0(@opentelemetry/api@1.10.0)))(@types/react@19.3.0)(effect@4.1.5)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(ws@8.23.0))(effect@4.1.5)(typescript@7.0.2)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       '@effect/platform-node':
-        specifier: 4.1.5
+        specifier: 'catalog:'
         version: 4.1.5(effect@4.1.5)(redis@6.4.0(@opentelemetry/api@1.10.0))
       '@signalgraph/adapter-cloudflare':
         specifier: workspace:^
         version: link:../../packages/adapter/cloudflare
       alchemy:
-        specifier: 2.0.0-beta.87
+        specifier: 'catalog:'
         version: 2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.4.0(@opentelemetry/api@1.10.0)))(@types/react@19.3.0)(effect@4.1.5)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(ws@8.23.0)
       effect:
-        specifier: ^4.1.5
+        specifier: 'catalog:'
         version: 4.1.5
       signalgraph:
         specifier: workspace:^
         version: link:../../packages/signalgraph
     devDependencies:
       '@cloudflare/workers-types':
-        specifier: ^5.20261123.1
+        specifier: 'catalog:'
         version: 5.20261125.1
 
   examples/adapter-rabbitmq:
@@ -113,7 +137,7 @@ importers:
         specifier: workspace:^
         version: link:../../packages/adapter/rabbitmq
       effect:
-        specifier: ^4.1.5
+        specifier: 'catalog:'
         version: 4.1.5
       signalgraph:
         specifier: workspace:^
@@ -128,7 +152,7 @@ importers:
         specifier: workspace:^
         version: link:../../packages/devtools
       effect:
-        specifier: ^4.1.5
+        specifier: 'catalog:'
         version: 4.1.5
       signalgraph:
         specifier: workspace:^
@@ -137,20 +161,20 @@ importers:
   packages/adapter/cloudflare:
     dependencies:
       '@cloudflare/workers-types':
-        specifier: ^5.20261123.1
+        specifier: 'catalog:'
         version: 5.20261125.1
       '@effect/opentelemetry':
-        specifier: 4.1.5
+        specifier: 'catalog:'
         version: 4.1.5(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(effect@4.1.5)
       effect:
-        specifier: ^4.1.5
+        specifier: 'catalog:'
         version: 4.1.5
     devDependencies:
       '@alchemy.run/cloudflare':
-        specifier: 2.0.0-beta.87
+        specifier: 'catalog:'
         version: 2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.4.0(@opentelemetry/api@1.10.0)))(@types/node@26.6.6)(alchemy@2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.4.0(@opentelemetry/api@1.10.0)))(@types/react@19.3.0)(effect@4.1.5)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(ws@8.23.0))(effect@4.1.5)(typescript@7.0.2)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       alchemy:
-        specifier: 2.0.0-beta.87
+        specifier: 'catalog:'
         version: 2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.4.0(@opentelemetry/api@1.10.0)))(@types/react@19.3.0)(effect@4.1.5)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(ws@8.23.0)
       signalgraph:
         specifier: workspace:^
@@ -159,7 +183,7 @@ importers:
   packages/adapter/rabbitmq:
     dependencies:
       '@effect/opentelemetry':
-        specifier: 4.1.5
+        specifier: 'catalog:'
         version: 4.1.5(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(effect@4.1.5)
       amqplib:
         specifier: ^2.2.0
@@ -175,10 +199,10 @@ importers:
         specifier: ^12.2.0
         version: 12.2.2(bare-buffer@3.7.3)(supports-color@10.2.2)
       '@types/node':
-        specifier: ^26.6.4
+        specifier: 'catalog:'
         version: 26.6.6
       effect:
-        specifier: ^4.1.5
+        specifier: 'catalog:'
         version: 4.1.5
       testcontainers:
         specifier: ^12.2.0
@@ -214,7 +238,7 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1
       effect:
-        specifier: ^4.1.5
+        specifier: 'catalog:'
         version: 4.1.5
       mode-watcher:
         specifier: ^1.1.0
@@ -253,10 +277,10 @@ importers:
   packages/signalgraph:
     dependencies:
       '@effect/opentelemetry':
-        specifier: 4.1.5
+        specifier: 'catalog:'
         version: 4.1.5(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(effect@4.1.5)
       '@effect/platform-node':
-        specifier: 4.1.5
+        specifier: 'catalog:'
         version: 4.1.5(effect@4.1.5)(redis@6.4.0(@opentelemetry/api@1.10.0))
       '@opentelemetry/api':
         specifier: ^1.9.1
@@ -266,10 +290,10 @@ importers:
         version: 4.23.15
     devDependencies:
       '@types/node':
-        specifier: ^26.6.4
+        specifier: 'catalog:'
         version: 26.6.6
       effect:
-        specifier: ^4.1.5
+        specifier: 'catalog:'
         version: 4.1.5
 
 packages:

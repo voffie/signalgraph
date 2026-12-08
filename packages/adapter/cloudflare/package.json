@@ -47,17 +47,17 @@
     "check": "tsc -b tsconfig.json"
   },
   "dependencies": {
-    "@effect/opentelemetry": "4.1.5"
+    "@effect/opentelemetry": "catalog:"
   },
   "devDependencies": {
-    "@alchemy.run/cloudflare": "2.0.0-beta.87",
-    "alchemy": "2.0.0-beta.87",
+    "@alchemy.run/cloudflare": "catalog:",
+    "alchemy": "catalog:",
     "signalgraph": "workspace:^"
   },
   "peerDependencies": {
-    "@alchemy.run/cloudflare": "2.0.0-beta.87",
-    "@cloudflare/workers-types": "^5.20261123.1",
-    "effect": "^4.1.5",
+    "@alchemy.run/cloudflare": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "effect": "catalog:",
     "signalgraph": "workspace:^"
   },
   "peerDependenciesMeta": {

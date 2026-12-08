@@ -1,11 +1,10 @@
 import { fail } from "@sveltejs/kit";
-import { Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 
 import { getGraphLookbackSeconds, saveGraphLookbackSeconds } from "#lib/server/db/appSettings.js";
 import {
   createDataSource,
   deleteDataSource,
-  getActiveDataSource,
   getDataSourceByName,
   listDataSources,
   setActiveDataSource,
@@ -28,12 +27,8 @@ const decodeLookback = Schema.decodeUnknownOption(
 const decodeUrl = Schema.decodeUnknownOption(Schema.URLFromString);
 
 /** Loads saved trace connections and the current trace search window. */
-export const load: PageServerLoad = () => {
-  return {
-    dataSources: listDataSources(),
-    graphLookbackSeconds: getGraphLookbackSeconds()
-  };
-};
+export const load: PageServerLoad = () =>
+  Effect.runPromise(Effect.all({ dataSources: listDataSources(), graphLookbackSeconds: getGraphLookbackSeconds() }));
 
 /** Handles connection changes and lookback settings submitted by the browser. */
 export const actions: Actions = {
@@ -56,7 +51,7 @@ export const actions: Actions = {
       return fail(400, { action: "save" as const, error: "Enter an HTTP or HTTPS URL for the trace connection." });
     }
 
-    const conflict = getDataSourceByName(name.value);
+    const conflict = await Effect.runPromise(getDataSourceByName(name.value));
 
     if (Option.isSome(conflict) && !Option.contains(currentName, name.value)) {
       return fail(409, {
@@ -68,13 +63,9 @@ export const actions: Actions = {
     const profile = { name: name.value, vendor: vendor.value, config: { url: url.value.href.replace(/\/$/, "") } };
 
     if (Option.isSome(currentName)) {
-      updateDataSource(currentName.value, profile);
+      await Effect.runPromise(updateDataSource(currentName.value, profile));
     } else {
-      createDataSource(profile);
-
-      if (Option.isNone(getActiveDataSource())) {
-        setActiveDataSource(name.value);
-      }
+      await Effect.runPromise(createDataSource(profile));
     }
 
     return { action: "save" as const, success: true };
@@ -88,7 +79,7 @@ export const actions: Actions = {
       return fail(400, { action: "delete" as const, error: "Missing connection name." });
     }
 
-    deleteDataSource(name.value);
+    await Effect.runPromise(deleteDataSource(name.value));
 
     return { action: "delete" as const, success: true };
   },
@@ -101,7 +92,7 @@ export const actions: Actions = {
       return fail(400, { action: "setActive" as const, error: "Missing connection name." });
     }
 
-    if (!setActiveDataSource(name.value)) {
+    if (!(await Effect.runPromise(setActiveDataSource(name.value)))) {
       return fail(404, {
         action: "setActive" as const,
         error: "That connection no longer exists. Refresh the connection list and select another."
@@ -122,7 +113,7 @@ export const actions: Actions = {
       });
     }
 
-    saveGraphLookbackSeconds(seconds.value);
+    await Effect.runPromise(saveGraphLookbackSeconds(seconds.value));
 
     return { action: "saveGraphLookback" as const, success: true };
   }

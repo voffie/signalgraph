@@ -210,6 +210,9 @@ importers:
 
   packages/devtools:
     devDependencies:
+      '@cloudflare/workers-types':
+        specifier: 'catalog:'
+        version: 5.20261125.1
       '@fontsource-variable/inter':
         specifier: ^5.3.0
         version: 5.3.0

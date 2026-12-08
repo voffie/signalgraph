@@ -1,8 +1,7 @@
-import { Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 
+import { settingsDatabase } from "#lib/server/db/index.js";
 import type { TracesConfig, TraceVendor } from "#lib/telemetry/traces/index.js";
-
-import { getDb } from "./index";
 
 /** A saved trace connection and whether it is selected. */
 export type DataSourceProfile = {
@@ -38,55 +37,71 @@ function rowToProfile(row: typeof DataSourceRowSchema.Type): DataSourceProfile {
 }
 
 /** Lists saved connections in name order. */
-export function listDataSources(): Array<DataSourceProfile> {
-  const rows = getDb().prepare("SELECT id, name, vendor, config, is_active FROM data_source ORDER BY name").all();
-
-  return rows.map((row) => rowToProfile(decodeRow(row)));
+export function listDataSources(): Effect.Effect<Array<DataSourceProfile>> {
+  return settingsDatabase
+    .readAll("SELECT id, name, vendor, config, is_active FROM data_source ORDER BY name")
+    .pipe(Effect.map((rows) => rows.map((row) => rowToProfile(decodeRow(row)))));
 }
 
 /** Looks up a saved connection by its unique name. */
-export function getDataSourceByName(name: string): Option.Option<DataSourceProfile> {
-  const row = getDb().prepare("SELECT id, name, vendor, config, is_active FROM data_source WHERE name = ?").get(name);
-
-  return Option.map(Option.fromUndefinedOr(row), (value) => rowToProfile(decodeRow(value)));
+export function getDataSourceByName(name: string): Effect.Effect<Option.Option<DataSourceProfile>> {
+  return settingsDatabase
+    .readOne("SELECT id, name, vendor, config, is_active FROM data_source WHERE name = ?", name)
+    .pipe(Effect.map(Option.map((value) => rowToProfile(decodeRow(value)))));
 }
 
 /** Looks up the currently selected connection, if one exists. */
-export function getActiveDataSource(): Option.Option<DataSourceProfile> {
-  const row = getDb().prepare("SELECT id, name, vendor, config, is_active FROM data_source WHERE is_active = 1").get();
-
-  return Option.map(Option.fromUndefinedOr(row), (value) => rowToProfile(decodeRow(value)));
+export function getActiveDataSource(): Effect.Effect<Option.Option<DataSourceProfile>> {
+  return settingsDatabase
+    .readOne("SELECT id, name, vendor, config, is_active FROM data_source WHERE is_active = 1")
+    .pipe(Effect.map(Option.map((value) => rowToProfile(decodeRow(value)))));
 }
 
-/** Saves a connection without changing the active selection. */
-export function createDataSource(profile: Omit<DataSourceProfile, "id" | "isActive">) {
-  getDb()
-    .prepare("INSERT INTO data_source (name, vendor, config) VALUES (?, ?, ?)")
-    .run(profile.name, profile.vendor, JSON.stringify(profile.config));
+/** Saves a connection and selects it if no connection is active. */
+export function createDataSource(profile: Omit<DataSourceProfile, "id" | "isActive">): Effect.Effect<void> {
+  return settingsDatabase
+    .execute(
+      `INSERT INTO data_source (name, vendor, config, is_active)
+     VALUES (?, ?, ?, NOT EXISTS (SELECT 1 FROM data_source WHERE is_active = 1))`,
+      profile.name,
+      profile.vendor,
+      JSON.stringify(profile.config)
+    )
+    .pipe(Effect.asVoid);
 }
 
 /** Updates a connection by its existing name, preserving the active selection. */
-export function updateDataSource(currentName: string, updates: Omit<DataSourceProfile, "id" | "isActive">) {
-  getDb()
-    .prepare("UPDATE data_source SET name = ?, vendor = ?, config = ? WHERE name = ?")
-    .run(updates.name, updates.vendor, JSON.stringify(updates.config), currentName);
+export function updateDataSource(
+  currentName: string,
+  updates: Omit<DataSourceProfile, "id" | "isActive">
+): Effect.Effect<void> {
+  return settingsDatabase
+    .execute(
+      "UPDATE data_source SET name = ?, vendor = ?, config = ? WHERE name = ?",
+      updates.name,
+      updates.vendor,
+      JSON.stringify(updates.config),
+      currentName
+    )
+    .pipe(Effect.asVoid);
 }
 
 /** Removes the named connection, clearing the selection if it was active. */
-export function deleteDataSource(name: string) {
-  getDb().prepare("DELETE FROM data_source WHERE name = ?").run(name);
+export function deleteDataSource(name: string): Effect.Effect<void> {
+  return settingsDatabase.execute("DELETE FROM data_source WHERE name = ?", name).pipe(Effect.asVoid);
 }
 
 /** Selects a connection atomically. Returns false and preserves the selection if the name is unknown. */
-export function setActiveDataSource(name: string): boolean {
-  const { changes } = getDb()
-    .prepare(
+export function setActiveDataSource(name: string): Effect.Effect<boolean> {
+  return settingsDatabase
+    .execute(
       `UPDATE data_source
-       SET is_active = CASE WHEN name = ? THEN 1 ELSE 0 END
-       WHERE (is_active = 1 OR name = ?)
-         AND EXISTS (SELECT 1 FROM data_source WHERE name = ?)`
+     SET is_active = CASE WHEN name = ? THEN 1 ELSE 0 END
+     WHERE (is_active = 1 OR name = ?)
+       AND EXISTS (SELECT 1 FROM data_source WHERE name = ?)`,
+      name,
+      name,
+      name
     )
-    .run(name, name, name);
-
-  return changes > 0;
+    .pipe(Effect.map((changes) => changes > 0));
 }

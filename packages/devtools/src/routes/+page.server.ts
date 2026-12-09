@@ -1,10 +1,14 @@
-import { Array, Effect, Option } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
 
 import { getGraphLookbackSeconds } from "#lib/server/db/appSettings.js";
 import { listDataSources } from "#lib/server/db/dataSource.js";
 import { createCollector } from "#lib/telemetry/traces/index.js";
 
 import type { PageServerLoad } from "./$types";
+
+const decodeStartTime = Schema.decodeUnknownOption(
+  Schema.NumberFromString.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0))
+);
 
 /** Loads the requested trace or the most recent trace from the active connection. */
 export const load: PageServerLoad = ({ url }) =>
@@ -27,11 +31,18 @@ export const load: PageServerLoad = ({ url }) =>
         };
       }
 
-      const { vendor, config } = activeDataSource.value;
-      const collector = createCollector(vendor, config);
+      const connection = activeDataSource.value;
+      const collector = createCollector(connection);
       const traceId = url.searchParams.get("trace");
+      const messageId = url.searchParams.get("message");
+      const startTime = decodeStartTime(url.searchParams.get("start"));
 
-      const readTrace = traceId ? collector.getTrace(traceId) : collector.getLatestTrace(graphLookbackSeconds);
+      const readTrace =
+        messageId && "getMessageTrace" in collector
+          ? collector.getMessageTrace(messageId, startTime)
+          : traceId
+            ? collector.getTrace(traceId)
+            : collector.getLatestTrace(graphLookbackSeconds);
 
       const result = yield* readTrace.pipe(
         Effect.map((trace) => ({ trace: Option.getOrNull(trace), error: null })),

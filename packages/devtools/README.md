@@ -14,6 +14,8 @@ npm install effect signalgraph @signalgraph/devtools
 
 To use Tempo, configure your OpenTelemetry exporter to send traces to it. Start devtools with `client.listen({ integrations: [Devtools()] })`. Open `http://127.0.0.1:4300` and add the Tempo query URL in settings. A local Tempo instance usually serves queries on port `3200`. Set the OpenTelemetry Protocol ingestion URL in your exporter.
 
+For Cloudflare Workers Observability, select **Cloudflare** in connection settings and enter your Cloudflare account ID. Set `CLOUDFLARE_API_TOKEN` on the Devtools server, or add it as a Worker secret when Devtools runs on Cloudflare. The token needs Workers Observability Read access to that account.
+
 The devtools server listens on loopback by default and stores settings in `./.signalgraph/devtools.db`. Bind the server to a trusted interface. It displays application trace data.
 
 Use **Refresh trace** to fetch again from the active connection. With a trace selected, this reloads that trace. On the default view, it fetches the latest trace. After a provider error, use **Retry trace**.

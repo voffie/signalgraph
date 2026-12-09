@@ -1,15 +1,14 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
+  import { page } from "$app/state";
   import CheckIcon from "@lucide/svelte/icons/check";
   import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
   import LoaderCircleIcon from "@lucide/svelte/icons/loader-circle";
   import RefreshCwIcon from "@lucide/svelte/icons/refresh-cw";
   import { Option, Schema } from "effect";
-  import { tick } from "svelte";
 
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
-  import type { TraceSummary } from "#lib/domain/types.js";
   import { cn } from "#lib/utils.js";
 
   import { moveListIndex } from "../listNavigation";
@@ -26,9 +25,10 @@
 
   let selectedIndex = $state(0);
   let listEl = $state<HTMLDivElement | null>(null);
-  let traces = $state<Array<TraceSummary>>([]);
+  let traces = $state<Array<typeof TraceSummarySchema.Type>>([]);
   let loading = $state(false);
   let error = $state<string | null>(null);
+  const selectedMessageId = $derived(Option.fromNullOr(page.url.searchParams.get("message")));
 
   const decodeErrorResponse = Schema.decodeUnknownOption(
     Schema.Struct({ message: Schema.String, requestId: Schema.OptionFromOptionalKey(Schema.String) })
@@ -36,6 +36,7 @@
 
   const TraceSummarySchema = Schema.Struct({
     traceId: Schema.String,
+    messageId: Schema.OptionFromOptionalKey(Schema.String),
     rootService: Schema.String,
     rootOperation: Schema.String,
     durationMs: Schema.Number,
@@ -79,9 +80,6 @@
       }
 
       traces = Array.from(parsed.value.traces);
-
-      await tick();
-      listEl?.focus();
     } catch {
       error = traceLoadError;
     } finally {
@@ -95,13 +93,31 @@
     }
   });
 
-  function selectTrace(traceId: string) {
+  $effect(() => {
+    if (open) {
+      listEl?.focus();
+    }
+  });
+
+  function selectTrace(trace: typeof TraceSummarySchema.Type) {
+    const params = new URLSearchParams();
+
+    if (Option.isSome(trace.messageId)) {
+      params.set("message", trace.messageId.value);
+
+      if (trace.rootOperation === "signalgraph.publish") {
+        params.set("start", String(trace.startTime));
+      }
+    } else {
+      params.set("trace", trace.traceId);
+    }
+
     onOpenChange(false);
-    goto(`/?trace=${traceId}`);
+    goto(`/?${params}`);
   }
 
   function handleKeydown(e: KeyboardEvent) {
-    if (traces === null || traces.length === 0) {
+    if (traces.length === 0) {
       return;
     }
 
@@ -113,7 +129,7 @@
       selectedIndex = moveListIndex(selectedIndex, "up", traces.length);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      selectTrace(traces[selectedIndex].traceId);
+      selectTrace(traces[selectedIndex]);
     }
   }
 
@@ -152,20 +168,20 @@
         tabindex="0"
         onkeydown={handleKeydown}
         class="flex flex-col gap-0.5 outline-none">
-        {#each traces as trace, i (trace.traceId)}
+        {#each traces as trace, i (Option.getOrElse(trace.messageId, () => trace.traceId))}
           <button
             role="option"
             aria-selected={i === selectedIndex}
-            onclick={() => selectTrace(trace.traceId)}
+            onclick={() => selectTrace(trace)}
             class={cn(
               "flex items-center justify-between rounded-md border-l-2 px-3 py-2 text-left transition-colors",
               i === selectedIndex ? "border-l-primary bg-muted" : "border-l-transparent"
             )}>
-            <span class="font-mono text-xs">{trace.traceId}</span>
+            <span class="font-mono text-xs">{Option.getOrElse(trace.messageId, () => trace.traceId)}</span>
             <span class="text-muted-foreground text-xs">
               {formatTraceTime(trace.startTime)} · {trace.durationMs}ms
             </span>
-            {#if trace.traceId === selectedTraceId}
+            {#if Option.isSome(trace.messageId) && Option.isSome(selectedMessageId) ? trace.messageId.value === selectedMessageId.value : trace.traceId === selectedTraceId}
               <CheckIcon class="text-primary size-3.5" />
             {/if}
           </button>

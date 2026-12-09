@@ -1,19 +1,18 @@
 import { Effect, Option, Schema } from "effect";
 
 import { settingsDatabase } from "#lib/server/db/index.js";
-import type { TracesConfig, TraceVendor } from "#lib/telemetry/traces/index.js";
+import type { TraceConnection } from "#lib/telemetry/traces/index.js";
 
 /** A saved trace connection and whether it is selected. */
-export type DataSourceProfile = {
+export type DataSourceProfile = TraceConnection & {
   id: number;
   name: string;
-  vendor: TraceVendor;
-  config: TracesConfig;
   isActive: boolean;
 };
 
-const TraceVendorSchema = Schema.Literal("tempo");
-const TracesConfigSchema = Schema.Struct({ url: Schema.String });
+const TraceVendorSchema = Schema.Literals(["tempo", "cloudflare"]);
+const TempoConfig = Schema.Struct({ url: Schema.String });
+const CloudflareConfig = Schema.Struct({ accountId: Schema.String });
 
 const DataSourceRowSchema = Schema.Struct({
   id: Schema.Int,
@@ -24,16 +23,18 @@ const DataSourceRowSchema = Schema.Struct({
 });
 
 const decodeRow = Schema.decodeUnknownSync(DataSourceRowSchema);
-const decodeConfig = Schema.decodeSync(Schema.fromJsonString(TracesConfigSchema));
+const decodeTempoConfig = Schema.decodeSync(Schema.fromJsonString(TempoConfig));
+const decodeCloudflareConfig = Schema.decodeSync(Schema.fromJsonString(CloudflareConfig));
 
 function rowToProfile(row: typeof DataSourceRowSchema.Type): DataSourceProfile {
-  return {
-    id: row.id,
-    name: row.name,
-    vendor: row.vendor,
-    config: decodeConfig(row.config),
-    isActive: row.is_active === 1
-  };
+  const profile = { id: row.id, name: row.name, isActive: row.is_active === 1 };
+
+  switch (row.vendor) {
+    case "tempo":
+      return { ...profile, vendor: row.vendor, config: decodeTempoConfig(row.config) };
+    case "cloudflare":
+      return { ...profile, vendor: row.vendor, config: decodeCloudflareConfig(row.config) };
+  }
 }
 
 /** Lists saved connections in name order. */
@@ -58,7 +59,7 @@ export function getActiveDataSource(): Effect.Effect<Option.Option<DataSourcePro
 }
 
 /** Saves a connection and selects it if no connection is active. */
-export function createDataSource(profile: Omit<DataSourceProfile, "id" | "isActive">): Effect.Effect<void> {
+export function createDataSource(profile: TraceConnection & { name: string }): Effect.Effect<void> {
   return settingsDatabase
     .execute(
       `INSERT INTO data_source (name, vendor, config, is_active)
@@ -73,7 +74,7 @@ export function createDataSource(profile: Omit<DataSourceProfile, "id" | "isActi
 /** Updates a connection by its existing name, preserving the active selection. */
 export function updateDataSource(
   currentName: string,
-  updates: Omit<DataSourceProfile, "id" | "isActive">
+  updates: TraceConnection & { name: string }
 ): Effect.Effect<void> {
   return settingsDatabase
     .execute(

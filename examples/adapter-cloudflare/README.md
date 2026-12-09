@@ -35,13 +35,13 @@ curl -i -X POST http://localhost:1337/orders
 
 Expect HTTP `202` with `Order queued.` and look for `Analytics received an order` and `Billing received an order` in the logs. The example publishes a fixed order ID and accepts unauthenticated requests.
 
-This example checks queue delivery through logs. To use Devtools with a local Worker, run Devtools and Tempo as separate local services and configure the Worker to export OpenTelemetry traces to Tempo. Devtools reads traces through Tempo's query URL.
-
 ## How the example works
 
 The app owns `alchemy.run.ts`. It imports the generated `messageGraph` once and adds the queue bindings to its Worker. `signalgraph generate` writes the typed client, which the Worker imports for publishing and handler registration. The HTTP handler provides `cloudflareBrokerLayer(messageGraph, env)` to publish. The queue handler provides `cloudflareBatchBrokerLayer(messageGraph, env, batch)` and registers its handlers. Its call to `client.start()` processes and settles the batch.
 
-Cloudflare supplies `env` on each invocation. The example uses Alchemy's `InferEnv` from the app's Worker declaration. Add app-specific bindings alongside `...queues.workerBindings` to have Alchemy infer those types too. For each consumer, the stack binds a native queue sender under `SIGNALGRAPH_QUEUE_<CONSUMER>` and the physical queue name under `SIGNALGRAPH_QUEUE_NAME_<CONSUMER>`. The adapter uses that name to match the queue reported on incoming batches.
+The Effect-native Worker reads its runtime bindings through Alchemy's `WorkerEnvironment`. For each consumer, the stack binds a native queue sender under `SIGNALGRAPH_QUEUE_<CONSUMER>` and the physical queue name under `SIGNALGRAPH_QUEUE_NAME_<CONSUMER>`. The adapter uses that name to match the queue reported on incoming batches.
+
+Alchemy's `Cloudflare.Telemetry()` installs the Worker tracer and enables native tracing on deploy. This example pins a compatibility date that supports custom spans. For a Worker that exports traces directly to Tempo, select the OpenTelemetry tracer in place of `Cloudflare.Telemetry()`. Effect has one tracer per invocation. [Alchemy native Workers tracing](https://alchemy.run/cloudflare/observability/workers-tracing/)
 
 This prototype assigns every consumer in the schema to the same Worker. A consumer gets a dead-letter queue by default. Set `dlq: false` to omit it, independently of retries. Cloudflare Queues deliver at least once. A publish to multiple queues can partially succeed, so reconcile delivery before repeating the logical publish.
 

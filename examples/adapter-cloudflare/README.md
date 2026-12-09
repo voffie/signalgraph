@@ -9,19 +9,22 @@ Run from the repository root.
 ```sh
 pnpm install
 pnpm --filter signalgraph build
+pnpm --filter @signalgraph/devtools build
 pnpm --filter @signalgraph/adapter-cloudflare-example generate
 cd examples/adapter-cloudflare
 ```
 
 ## Run locally
 
-Run `pnpm run dev` to start the Worker and queues locally. Use the local URL Alchemy prints and watch the terminal for handler logs.
+Run `pnpm run dev` to start the orders Worker, queues, and Devtools locally. Send test orders to the `url` Alchemy prints and watch the terminal for handler logs. Open `devtoolsUrl` to check the Devtools Worker and its local D1 database.
 
 ## Deploy to Cloudflare
 
-Run `pnpm run deploy` to deploy the Worker and queues to the disposable `smoke` stage. If Alchemy reports missing or expired Cloudflare credentials, follow the command it prints and then rerun the deploy. Prefix the printed command with `pnpm exec` to use the example's version of Alchemy.
+Run `pnpm run deploy` to deploy the orders Worker, queues, and Devtools to the disposable `smoke` stage. If Alchemy reports missing or expired Cloudflare credentials, follow the command it prints and then rerun the deploy. Prefix the printed command with `pnpm exec` to use the example's version of Alchemy.
 
-Use the `workers.dev` URL Alchemy prints. Open **Observability** → **Live logs** for the deployed Worker before sending the request.
+Use the `url` output for the orders Worker. Open **Observability** → **Live logs** for that Worker before sending the request.
+
+Restrict access to the deployed Devtools Worker before giving it access to account traces. In the Cloudflare dashboard, add `CLOUDFLARE_API_TOKEN` as a secret on the Devtools Worker with **Workers Observability Read** access to the account. Open `devtoolsUrl`, add a **Cloudflare** connection with your account ID, and select it. Send an order to the orders Worker and open the message in the trace picker. [Cloudflare Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
 
 When you finish, run `pnpm run destroy` from this directory. Keep the example's `.alchemy` state until cleanup completes so Alchemy can remove the Worker and queues.
 

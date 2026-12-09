@@ -12,6 +12,7 @@
     "@alchemy.run/cloudflare": "catalog:",
     "@effect/platform-node": "catalog:",
     "@signalgraph/adapter-cloudflare": "workspace:^",
+    "@signalgraph/devtools": "workspace:^",
     "alchemy": "catalog:",
     "effect": "catalog:",
     "signalgraph": "workspace:^"

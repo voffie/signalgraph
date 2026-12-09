@@ -2,6 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "clean": "node scripts/clean.mjs",
     "build": "tsc -b tsconfig.packages.json && pnpm --recursive --parallel --filter \"./packages/**/*\" run build",
     "test": "pnpm --filter signalgraph check && pnpm test:run",
     "test:run": "vitest run",

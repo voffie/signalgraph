@@ -1,5 +1,4 @@
-***
-
+---
 "@signalgraph/devtools": minor
 ---
 

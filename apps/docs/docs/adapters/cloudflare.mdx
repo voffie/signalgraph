@@ -27,92 +27,107 @@ The generated module exports `Client` and `messageGraph`. Use a SignalGraph CLI 
 Import `declareCloudflareQueues` from `@signalgraph/adapter-cloudflare/alchemy` in your stack. Give its `workerBindings` to your Worker, then call `attachConsumers` with that Worker.
 
 ```ts title="alchemy.run.ts"
-/// <reference types="@cloudflare/workers-types" />
-import * as Cloudflare from "@alchemy.run/cloudflare";
-import { declareCloudflareQueues, type DeclaredCloudflareQueues } from "@signalgraph/adapter-cloudflare/alchemy";
-import * as Alchemy from "alchemy";
+import { providers } from "@alchemy.run/cloudflare";
+import { declareCloudflareQueues } from "@signalgraph/adapter-cloudflare/alchemy";
+import { localState, Stack } from "alchemy";
 import { Effect } from "effect";
 
 import { messageGraph } from "./generated/index.ts";
+import { ordersWorker } from "./src/worker.ts";
 
-const ordersWorker = (queues: DeclaredCloudflareQueues) =>
-  Cloudflare.Worker("Orders", {
-    main: "./src/worker.ts",
-    env: { ...queues.workerBindings }
-  });
-
-export type WorkerEnv = Cloudflare.InferEnv<ReturnType<typeof ordersWorker>>;
-
-export default Alchemy.Stack(
-  "Orders",
-  { providers: Cloudflare.providers(), state: Alchemy.localState() },
+export default Stack(
+  "SignalGraphCloudflareExample",
+  { providers: providers(), state: localState() },
   Effect.gen(function* () {
     const queues = yield* declareCloudflareQueues(messageGraph).pipe(Effect.orDie);
-    const worker = yield* ordersWorker(queues);
+
+    const worker = yield* ordersWorker(queues.workerBindings);
+
     yield* queues.attachConsumers(worker);
+
     return { url: worker.url };
   })
 );
 ```
 
-Add your own Worker bindings alongside `queues.workerBindings` to include them in `WorkerEnv`. The generated queue bindings include a sender and a physical queue name for each consumer. For example, Billing gets `SIGNALGRAPH_QUEUE_BILLING` and `SIGNALGRAPH_QUEUE_NAME_BILLING`. The adapter matches the second binding against the queue named on the incoming batch.
+The generated bindings include a queue sender and a physical queue name for each consumer. For example, Billing gets `SIGNALGRAPH_QUEUE_BILLING` and `SIGNALGRAPH_QUEUE_NAME_BILLING`. Add application bindings alongside `queues.workerBindings` as needed.
 
 ## Publish and handle deliveries
 
-Import the runtime layers from `@signalgraph/adapter-cloudflare`. Use `cloudflareBrokerLayer` in an invocation that only needs to publish. In the Worker's `queue` handler, pass the batch to `cloudflareBatchBrokerLayer`. Register the handlers before calling `client.start()`, which processes and settles that batch before returning.
+The Effect-native Worker reads its bindings from Alchemy's `WorkerEnvironment`. Use `cloudflareBrokerLayer` to publish and pass the native queue batch to `cloudflareBatchBrokerLayer` to consume. Register each handler before calling `client.start()`, which processes and settles the batch. The batch layer also supports publishing from a handler.
 
 ```ts title="src/worker.ts"
-import type { MessageBatch } from "@cloudflare/workers-types";
+import { isWorkerEvent, Request, Telemetry, Worker, WorkerEnvironment } from "@alchemy.run/cloudflare";
+import type { WorkerBindingProps } from "@alchemy.run/cloudflare";
 import { cloudflareBatchBrokerLayer, cloudflareBrokerLayer } from "@signalgraph/adapter-cloudflare";
 import { Effect } from "effect";
+import { HttpServerResponse } from "effect/http";
 
-import type { WorkerEnv } from "../alchemy.run.ts";
 import { Client, messageGraph } from "../generated/index.ts";
 
-export default {
-  async fetch(request: Request, env: WorkerEnv) {
-    if (request.method !== "POST" || new URL(request.url).pathname !== "/orders") {
-      return new Response("Send POST /orders to publish an example order.", { status: 404 });
-    }
+/** Declares the orders Worker with the queue bindings supplied by the stack. */
+export function ordersWorker(bindings: WorkerBindingProps) {
+  return Worker(
+    "Orders",
+    { main: import.meta.url, compatibility: { date: "2026-08-25" }, env: bindings },
+    Effect.gen(function* () {
+      const worker = yield* Worker;
+      const env = yield* WorkerEnvironment;
 
-    await Effect.runPromise(
-      Effect.gen(function* () {
-        const client = yield* Client;
-        yield* client.orderCreated.publish({ orderId: 1 });
-      }).pipe(Effect.provide(cloudflareBrokerLayer(messageGraph, env)))
-    );
+      yield* worker.listen((event) => {
+        if (!isWorkerEvent(event) || event.type !== "queue") {
+          return undefined;
+        }
 
-    return new Response("Order queued.", { status: 202 });
-  },
+        const batch = event.input;
 
-  queue(batch: MessageBatch, env: WorkerEnv) {
-    return Effect.runPromise(
-      Effect.gen(function* () {
-        const client = yield* Client;
-        yield* client.analytics.handle(({ payload }) => Effect.logInfo("Analytics received", payload.orderId));
-        yield* client.billing.handle(({ payload }) => Effect.logInfo("Billing received", payload.orderId));
-        yield* client.start();
-      }).pipe(Effect.provide(cloudflareBatchBrokerLayer(messageGraph, env, batch)))
-    );
-  }
-};
+        return Effect.gen(function* () {
+          const client = yield* Client;
+          yield* client.analytics.handle(({ payload }) =>
+            Effect.logInfo("Analytics received an order", payload.orderId)
+          );
+          yield* client.billing.handle(({ payload }) => Effect.logInfo("Billing received an order", payload.orderId));
+          yield* client.start();
+        }).pipe(Effect.provide(cloudflareBatchBrokerLayer(messageGraph, env, batch)), Effect.orDie);
+      });
+
+      return {
+        fetch: Effect.gen(function* () {
+          const request = yield* Request;
+
+          if (request.method !== "POST" || new URL(request.url).pathname !== "/orders") {
+            return HttpServerResponse.text("Send POST /orders to publish an example order.", { status: 404 });
+          }
+
+          const client = yield* Client;
+          yield* client.orderCreated.publish({ orderId: 1 });
+
+          return HttpServerResponse.text("Order queued.", { status: 202 });
+        }).pipe(Effect.provide(cloudflareBrokerLayer(messageGraph, env)), Effect.orDie)
+      };
+    }).pipe(Effect.provide(Telemetry()))
+  );
+}
+
+/** Alchemy loads the Worker Effect at runtime with the deployed WorkerEnvironment. */
+export default ordersWorker({});
 ```
 
-Cloudflare invokes `queue` for each batch. This setup attaches every consumer in the graph to one Worker, so register every consumer's handler in that Worker. The batch layer also supports publishing from a handler.
+`Cloudflare.Telemetry()` sends SignalGraph's Effect spans to Workers Observability on deploy. Use a Worker compatibility date of `2026-07-28` or later for custom spans. Effect uses one tracer at a time, so choose the tracer for the backend you want to use. [Alchemy native Workers tracing](https://alchemy.run/cloudflare/observability/workers-tracing/)
 
 ## Run locally or deploy
 
-Run `npx alchemy dev --stage local` to try the stack locally. Run `npx alchemy deploy --stage smoke` to try it on Cloudflare. If Alchemy reports missing or expired Cloudflare credentials, follow the instructions it prints. Send a test order to the Worker URL Alchemy prints. Replace the local URL below when you deploy.
+Run `npx alchemy dev --stage local` to run the Worker and queues locally, or `npx alchemy deploy --stage orders` to deploy to Cloudflare. Send an order to the Worker URL Alchemy prints. Replace the local URL below when you deploy.
 
 ```sh
 curl -i -X POST http://localhost:1337/orders
 ```
 
-Expect HTTP `202` after the queues accept the publish. Check the local terminal or the deployed Worker's **Observability > Live logs** for both handler messages. To remove the deployed example resources, run `npx alchemy destroy --stage smoke` using the same stage and state.
+Expect HTTP `202` after the queues accept the publish. Check the local terminal or the deployed Worker's **Observability → Live logs** for both handler messages. The example endpoint accepts unauthenticated requests and publishes a fixed order ID.
 
-The demo endpoint accepts unauthenticated requests and publishes a fixed order ID.
+The [repository example](https://github.com/voffie/signalgraph/tree/main/examples/adapter-cloudflare) includes a schema, generator config, and a Devtools Worker. Use the [Devtools guide](/integrations/devtools/#host-devtools-on-cloudflare) to connect to Workers Observability and inspect the deployed message flow.
 
-The [repository example](https://github.com/voffie/signalgraph/tree/main/examples/adapter-cloudflare) includes the schema, config, and equivalent pnpm scripts.
+Run `npx alchemy destroy --stage orders` with the same stack state to remove the deployed resources.
 
 ## Delivery, retries, and dead-letter queues
 

@@ -26,16 +26,22 @@
   "files": [
     "dist",
     "build",
+    "migrations",
     "!build/**/*.map"
   ],
   "type": "module",
   "imports": {
+    "#settings-database": "./src/lib/server/db/sqlite.ts",
     "#lib/*": "./src/lib/*"
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "types": "./dist/node/index.d.ts",
+      "default": "./dist/node/index.js"
+    },
+    "./cloudflare": {
+      "types": "./dist/cloudflare/index.d.ts",
+      "default": "./dist/cloudflare/index.js"
     }
   },
   "publishConfig": {
@@ -44,29 +50,30 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build && tsc -p tsconfig.integration.json",
+    "build": "pnpm build-node && pnpm build-cf && tsc -p tsconfig.integration.json",
+    "build-cf": "BUILD_ENVIRONMENT=cloudflare vite build",
+    "build-node": "BUILD_ENVIRONMENT=node vite build",
     "preview": "vite preview",
     "prepare": "svelte-kit sync || echo ''",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-    "check:integration": "tsc -p tsconfig.integration.json --noEmit",
     "test": "pnpm -w exec vitest run --project @signalgraph/devtools"
   },
-  "dependencies": {
-    "better-sqlite3": "^13.0.3"
-  },
   "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
     "@fontsource-variable/inter": "^5.3.0",
     "@internationalized/date": "^3.12.4",
     "@lucide/svelte": "^1.46.0",
+    "@sveltejs/adapter-cloudflare": "^9.0.1",
     "@sveltejs/adapter-node": "^6.0.0",
     "@sveltejs/kit": "^3.0.0",
     "@sveltejs/vite-plugin-svelte": "^7.2.0",
     "@tailwindcss/vite": "^4.3.0",
-    "@types/better-sqlite3": "^9.6.0",
+    "alchemy": "catalog:",
     "bits-ui": "^2.19.0",
     "clsx": "^2.1.1",
-    "effect": "^4.1.5",
+    "effect": "catalog:",
     "mode-watcher": "^1.1.0",
     "shadcn-svelte": "^1.7.0",
     "svelte": "^5.57.1",
@@ -80,6 +87,16 @@
     "vite": "^8.3.0"
   },
   "peerDependencies": {
-    "effect": "^4.1.5"
+    "@alchemy.run/cloudflare": "catalog:",
+    "alchemy": "catalog:",
+    "effect": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@alchemy.run/cloudflare": {
+      "optional": true
+    },
+    "alchemy": {
+      "optional": true
+    }
   }
 }

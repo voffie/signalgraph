@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 
 const protocolHeader = (process.env.PROTOCOL_HEADER ??= "x-forwarded-proto").toLowerCase();
 
-const handlerUrl = new URL("../build/handler.js", import.meta.url).href;
+const handlerUrl = new URL("../../build/handler.js", import.meta.url).href;
 
 // oxlint-disable-next-line typescript/no-unsafe-assignment -- SvelteKit's generated handler module has no type declaration.
 const { handler } = await import(handlerUrl);

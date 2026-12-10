@@ -28,7 +28,7 @@
     dataSources: Array<DataSourceProfile>;
   } = $props();
 
-  type Step = "list" | "name" | "vendor" | "url";
+  type Step = "list" | "name" | "vendor" | "connection";
 
   const decodeSaveFailure = Schema.decodeUnknownOption(Schema.Struct({ error: Schema.String }));
 
@@ -39,20 +39,20 @@
   let editingCurrentName = $state<string | null>(null);
   let formName = $state("");
   let formVendor = $state<TraceVendor | null>(null);
-  let formUrl = $state("");
+  let formConnection = $state("");
   let error = $state<string | null>(null);
   let saving = $state(false);
 
   let listEl = $state<HTMLDivElement | null>(null);
   let vendorListEl = $state<HTMLDivElement | null>(null);
   let nameInputEl = $state<HTMLInputElement | null>(null);
-  let vendorUrlEl = $state<HTMLInputElement | null>(null);
+  let connectionInputEl = $state<HTMLInputElement | null>(null);
 
   function startCreate() {
     editingCurrentName = null;
     formName = "";
     formVendor = null;
-    formUrl = "";
+    formConnection = "";
     vendorIndex = 0;
     error = null;
     step = "name";
@@ -62,7 +62,7 @@
     editingCurrentName = row.name;
     formName = row.name;
     formVendor = row.vendor;
-    formUrl = row.config.url;
+    formConnection = row.vendor === "cloudflare" ? row.config.accountId : row.config.url;
     vendorIndex = Math.max(
       0,
       TRACE_VENDORS.findIndex((v) => v.value === row.vendor)
@@ -151,8 +151,13 @@
         break;
       case "Enter":
         e.preventDefault();
+
+        if (formVendor !== TRACE_VENDORS[vendorIndex].value) {
+          formConnection = "";
+        }
+
         formVendor = TRACE_VENDORS[vendorIndex].value;
-        step = "url";
+        step = "connection";
         break;
       case "Escape":
         e.preventDefault();
@@ -166,8 +171,8 @@
       return;
     }
 
-    if (!formUrl.trim()) {
-      error = "Vendor URL is required.";
+    if (!formConnection.trim()) {
+      error = formVendor === "cloudflare" ? "Cloudflare account ID is required." : "Vendor URL is required.";
 
       return;
     }
@@ -184,7 +189,7 @@
 
       formData.set("name", formName.trim());
       formData.set("vendor", formVendor);
-      formData.set("url", formUrl.trim());
+      formData.set(formVendor === "cloudflare" ? "accountId" : "url", formConnection.trim());
 
       const res = await fetch("/settings?/save", { method: "POST", body: formData });
       const result = deserialize(await res.text());
@@ -228,8 +233,8 @@
       vendorListEl?.focus();
     }
 
-    if (currentStep === "url") {
-      vendorUrlEl?.focus();
+    if (currentStep === "connection") {
+      connectionInputEl?.focus();
     }
   }
 
@@ -290,7 +295,7 @@
               <div class="min-w-0 flex-1">
                 <p class="truncate text-sm font-medium">{source.name}</p>
                 <p class="text-muted-foreground truncate font-mono text-xs">
-                  {source.vendor} · {source.config.url}
+                  {source.vendor} · {source.vendor === "cloudflare" ? source.config.accountId : source.config.url}
                 </p>
               </div>
               <Button variant="ghost" size="sm" class="h-7 px-2 text-xs" onclick={() => startEdit(source)}>Edit</Button>
@@ -356,8 +361,9 @@
             role="option"
             aria-selected={i === vendorIndex}
             onclick={() => {
+              formConnection = formVendor === v.value ? formConnection : "";
               formVendor = v.value;
-              step = "url";
+              step = "connection";
             }}
             class={cn(
               "flex items-center justify-between rounded-md border-l-2 px-3 py-2 text-left text-sm transition-colors",
@@ -373,7 +379,7 @@
         {/each}
       </div>
       <p class="text-muted-foreground text-xs">↑↓/j k navigate · Enter select · Esc back</p>
-    {:else if step === "url" && formVendor}
+    {:else if step === "connection" && formVendor}
       <div class="flex items-center gap-2">
         <Button variant="ghost" size="icon" class="size-6" onclick={() => (step = "vendor")}>
           <ArrowLeftIcon class="size-3.5" />
@@ -383,12 +389,12 @@
         </h2>
       </div>
       <div class="flex flex-col gap-2">
-        <Label for="conn-url">Vendor URL</Label>
+        <Label for="connection-value">{formVendor === "cloudflare" ? "Cloudflare account ID" : "Vendor URL"}</Label>
         <Input
-          id="conn-url"
-          bind:value={formUrl}
-          bind:ref={vendorUrlEl}
-          placeholder="http://localhost:3200"
+          id="connection-value"
+          bind:value={formConnection}
+          bind:ref={connectionInputEl}
+          placeholder={formVendor === "cloudflare" ? "32-character account ID" : "http://localhost:3200"}
           class="font-mono [font-variant-ligatures:none]"
           onkeydown={(e) => {
             if (e.key === "Enter") {

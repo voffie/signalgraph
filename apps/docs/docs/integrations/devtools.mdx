@@ -1,17 +1,17 @@
 ---
 title: Devtools
-description: Inspect SignalGraph publishes, handlers, and follow-up messages with OpenTelemetry.
+description: Inspect SignalGraph message flows with Grafana Tempo or Cloudflare Workers Observability.
 ---
 
-Devtools reads OpenTelemetry traces from a configured trace backend. Grafana Tempo is the first supported backend. The graph shows which handlers received a message and which messages those handlers published. The timeline shows when each span started and how long it lasted.
+Devtools reads traces from Grafana Tempo or Cloudflare Workers Observability. The graph connects published messages to their handlers. The timeline shows when each span started and how long it lasted.
 
 ![Message graph and timeline showing orders.created reaching Analytics and Billing, then Billing publishing billing.completed for Email](./images/trace_overview.png)
 
-## Run the example
+## Run the RabbitMQ and Tempo example
 
 The [OpenTelemetry example](https://github.com/voffie/signalgraph/tree/main/examples/otel) includes RabbitMQ, Tempo, a publisher, and a consumer that publishes a follow-up message.
 
-From the repository root, run `pnpm install` and `pnpm build`. Then run these commands from `examples/otel`:
+Use Node.js 22.19 or newer and Docker Compose. From the repository root, run `pnpm install` and `pnpm build`. Then run these commands from `examples/otel`:
 
 ```sh
 pnpm generate
@@ -19,7 +19,7 @@ docker compose up -d
 pnpm consume
 ```
 
-Open `http://127.0.0.1:4300`. Choose **Add connection**, name it, select **Tempo**, and enter `http://localhost:3200` as the URL. For a saved connection, open **Search** and choose **Switch connection**.
+Open `http://127.0.0.1:4300`. Choose **Add connection**, name it, select **Tempo**, and enter `http://localhost:3200` as the query URL.
 
 When the consumer is ready, run `pnpm send` from a second terminal in the same example directory. Wait for spans to arrive, then click **Refresh trace**. Billing and Analytics handle `orders.created`. Billing publishes `billing.completed`, which Email handles.
 
@@ -28,12 +28,15 @@ When you're done, stop the consumer with Ctrl+C and run `docker compose down` fr
 ## Inspect a trace
 
 - Click a graph node or a timeline span to inspect attributes and message IDs.
+- Open **Search** and choose **Switch connection** to select a saved connection.
 - Open **Search** and choose **Switch trace** to select a trace. **Refresh trace** reloads that trace. On the default page, it fetches the latest trace.
-- If loading fails, check that the active trace connection is available and choose **Retry trace**. If the list is empty, check the lookback window in Settings and verify that both processes are exporting spans.
+- With a Cloudflare connection, the picker shows one row per SignalGraph message. The publisher and handlers can have separate Cloudflare trace IDs. Find the original trace ID for each graph node in the inspector.
 
 ![Billing handler selected in the graph, with the inspector showing the orders.created message name, message ID, and correlation ID](./images/inspector_detail.png)
 
-## Add devtools to an application
+## Run Devtools with your application
+
+Run Devtools with Node.js 22.19 or newer, or Bun 1.4.5 or newer. It uses the runtime's built-in SQLite to store settings.
 
 ```sh
 npm install @signalgraph/devtools
@@ -45,12 +48,49 @@ import { Devtools } from "@signalgraph/devtools";
 yield* client.listen({ integrations: [Devtools()] });
 ```
 
-Configure an OTLP exporter in the publisher and consumer processes. For a Tempo connection, enter the query API URL in devtools. Local Tempo instances usually serve queries on port `3200`. The example sends spans to the separate OTLP HTTP ingestion endpoint, `http://localhost:4318/v1/traces`. Devtools does not collect spans itself.
+For Tempo, configure an OTLP exporter in the publisher and consumer processes and enter the Tempo query URL in Devtools. A local Tempo instance usually serves queries on port `3200`. The example exports to the separate OTLP HTTP ingestion endpoint, `http://localhost:4318/v1/traces`.
+
+To connect to Workers Observability, set `CLOUDFLARE_API_TOKEN` in the server's environment before starting it. Use a token with **Workers Observability Read** access to your Cloudflare account. Add a **Cloudflare** connection and enter your account ID.
 
 | Option | Default | Purpose |
 | --- | --- | --- |
-| `host` | `127.0.0.1` | Address the devtools server binds to. |
-| `port` | `4300` | Port for the devtools UI. |
+| `host` | `127.0.0.1` | Address the Devtools server binds to. |
+| `port` | `4300` | Port for the Devtools UI. |
 | `databasePath` | `./.signalgraph/devtools.db` | SQLite file for saved connections and settings, relative to the process's working directory unless absolute. |
 
 Keep the UI on a trusted interface. It displays trace data and saved connection details. The server runs in a separate process and shuts down when the listener scope closes.
+
+## Host Devtools on Cloudflare
+
+Install Devtools and the Alchemy packages in your deployment project.
+
+```sh
+npm install effect @signalgraph/devtools
+npm install --save-dev alchemy@2.0.0-beta.87 @alchemy.run/cloudflare@2.0.0-beta.87
+```
+
+In your Alchemy stack, call `devtoolsWorker()` to deploy the Devtools UI and a D1 database for its settings.
+
+```ts title="alchemy.run.ts"
+import { providers } from "@alchemy.run/cloudflare";
+import { devtoolsWorker } from "@signalgraph/devtools/cloudflare";
+import { localState, Stack } from "alchemy";
+import { Effect } from "effect";
+
+export default Stack(
+  "SignalGraphObservability",
+  { providers: providers(), state: localState() },
+  Effect.gen(function* () {
+    const devtools = yield* devtoolsWorker();
+
+    return { devtoolsUrl: devtools.url };
+  })
+);
+```
+
+1. Deploy the stack with `npx alchemy deploy`.
+2. Restrict access to the Devtools Worker before connecting it to account traces. [Protect a Worker with Cloudflare Access](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/#manage-access-to-workersdev)
+3. Add `CLOUDFLARE_API_TOKEN` as a secret on the **Devtools Worker**. Use an API token with **Workers Observability Read** access to the account that contains your traces. [Cloudflare Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+4. Open `devtoolsUrl`, add a **Cloudflare** connection, and enter your Cloudflare account ID.
+
+Your message Worker needs to emit traces to Workers Observability. For an Effect-native Worker, follow the [Cloudflare Queues guide](/adapters/cloudflare/) to provide Alchemy's `Cloudflare.Telemetry()`. The [Cloudflare Queues example](https://github.com/voffie/signalgraph/tree/main/examples/adapter-cloudflare) deploys both Workers in one stack.

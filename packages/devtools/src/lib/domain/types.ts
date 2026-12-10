@@ -66,6 +66,8 @@ export interface Graph {
 
 export interface TraceSummary {
   traceId: string;
+  /** Included in the picker response when the entry represents one SignalGraph message. */
+  messageId?: string;
   rootService: string;
   rootOperation: string;
   durationMs: number;

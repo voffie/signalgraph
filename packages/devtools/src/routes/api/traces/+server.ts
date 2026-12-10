@@ -37,61 +37,62 @@ const traceListFailure = (error: typeof TraceListError.Type, status: 409 | 500 |
   Response.json(error, { status });
 
 /** Returns selectable traces from the active connection without exposing vendor errors. */
-export const GET: RequestHandler = async () => {
-  const collector = getActiveTraceCollector();
+export const GET: RequestHandler = () =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const collector = yield* getActiveTraceCollector();
 
-  if (Option.isNone(collector)) {
-    return traceListFailure(
-      {
-        code: "NO_ACTIVE_TRACE_CONNECTION",
-        message: "Cannot list traces without an active connection. Select a trace connection in settings.",
-        details: { operation: "listTraces", reason: "noActiveConnection" },
-        retryable: false
-      },
-      409
-    );
-  }
+      if (Option.isNone(collector)) {
+        return traceListFailure(
+          {
+            code: "NO_ACTIVE_TRACE_CONNECTION",
+            message: "Cannot list traces without an active connection. Select a trace connection in settings.",
+            details: { operation: "listTraces", reason: "noActiveConnection" },
+            retryable: false
+          },
+          409
+        );
+      }
 
-  const lookbackSeconds = getGraphLookbackSeconds();
-  const end = Math.round(Date.now() / 1000);
-  const start = end - lookbackSeconds;
+      const lookbackSeconds = yield* getGraphLookbackSeconds();
+      const end = Math.round(Date.now() / 1000);
+      const start = end - lookbackSeconds;
 
-  return Effect.runPromise(
-    collector.value.listTraces({ start, end }).pipe(
-      Effect.map((traces) => Response.json({ traces })),
-      Effect.catchTag("TraceSourceError", (error) =>
-        Effect.gen(function* () {
-          const requestId = randomUUID();
+      return yield* collector.value.listTraces({ start, end }).pipe(
+        Effect.map((traces) => Response.json({ traces })),
+        Effect.catchTag("TraceSourceError", (error) =>
+          Effect.gen(function* () {
+            const requestId = randomUUID();
 
-          yield* Effect.logWarning("Could not list traces from the active connection").pipe(
-            Effect.annotateLogs({ requestId, operation: error.operation, reason: error.reason })
-          );
+            yield* Effect.logWarning("Could not list traces from the active connection").pipe(
+              Effect.annotateLogs({ requestId, operation: error.operation, reason: error.reason })
+            );
 
-          if (error.reason === "Unavailable") {
+            if (error.reason === "Unavailable") {
+              return traceListFailure(
+                {
+                  code: "TRACE_SOURCE_UNAVAILABLE",
+                  message: error.message,
+                  details: { operation: "listTraces", reason: error.reason },
+                  requestId,
+                  retryable: true
+                },
+                503
+              );
+            }
+
             return traceListFailure(
               {
-                code: "TRACE_SOURCE_UNAVAILABLE",
+                code: "TRACE_SOURCE_INCOMPATIBLE",
                 message: error.message,
                 details: { operation: "listTraces", reason: error.reason },
                 requestId,
-                retryable: true
+                retryable: false
               },
-              503
+              500
             );
-          }
-
-          return traceListFailure(
-            {
-              code: "TRACE_SOURCE_INCOMPATIBLE",
-              message: error.message,
-              details: { operation: "listTraces", reason: error.reason },
-              requestId,
-              retryable: false
-            },
-            500
-          );
-        })
-      )
-    )
+          })
+        )
+      );
+    })
   );
-};

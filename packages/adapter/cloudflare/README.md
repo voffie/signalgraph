@@ -17,6 +17,8 @@ Run `npx signalgraph generate` to generate `Client` and `messageGraph`.
 2. To publish from an HTTP handler, provide `cloudflareBrokerLayer(messageGraph, env)` to the Effect that uses the generated client.
 3. In the Worker's `queue` handler, provide `cloudflareBatchBrokerLayer(messageGraph, env, batch)`. Register your handlers and call `client.start()` to process and settle the batch.
 
+In an Alchemy Effect-native Worker, pass the native batch from the queue event listener to `cloudflareBatchBrokerLayer` and start the client the same way. To export SignalGraph spans to Workers Observability, enable Alchemy's `Telemetry()` layer in the application Worker. [Effect-native Worker setup](https://signalgraph-docs.voffie.workers.dev/adapters/cloudflare/)
+
 Configure retries and dead-letter handling on each consumer. Dead-letter queues are enabled by default. Cloudflare Queues deliver at least once, so write handlers that can process a duplicate without repeating its side effects.
 
 ## Links

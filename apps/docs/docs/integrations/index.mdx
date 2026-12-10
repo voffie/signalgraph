@@ -5,4 +5,4 @@ description: Add capabilities to a running SignalGraph client.
 
 Pass integration layers through the `integrations` option on `client.listen()`. The client builds those layers before starting consumption and releases their resources when the listener's scope closes.
 
-[Devtools](/integrations/devtools/) runs a local web app for inspecting SignalGraph message flows through OpenTelemetry. Custom integrations can use the `Integration` type exported by `signalgraph/integration`.
+[Devtools](/integrations/devtools/) shows SignalGraph message flows from Grafana Tempo or Cloudflare Workers Observability. Run it alongside a Node.js or Bun application, or deploy it as a Cloudflare Worker. Custom integrations can use the `Integration` type exported by `signalgraph/integration`.

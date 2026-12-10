@@ -62,6 +62,8 @@ See the [RabbitMQ example](examples/adapter-rabbitmq) for both runnable processe
 
 `pnpm test` compiles the CLI and runs the full suite. RabbitMQ integration tests require Docker. Run `pnpm test:run --project signalgraph` after building the CLI to run the core tests alone. `pnpm check` regenerates the example clients and type-checks the examples with the rest of the workspace.
 
+Run `pnpm clean` to remove generated build artifacts before a fresh `pnpm build`.
+
 ## Links
 
 - [Documentation](https://signalgraph-docs.voffie.workers.dev)
@@ -69,12 +71,12 @@ See the [RabbitMQ example](examples/adapter-rabbitmq) for both runnable processe
 
 ## Packages
 
-| Package                                                          | Description                              |
-| ---------------------------------------------------------------- | ---------------------------------------- |
-| [`signalgraph`](packages/signalgraph)                            | Schema declarations and client generator |
-| [`@signalgraph/adapter-rabbitmq`](packages/adapter/rabbitmq)     | RabbitMQ transport                       |
-| [`@signalgraph/adapter-cloudflare`](packages/adapter/cloudflare) | Cloudflare Queues transport              |
-| [`@signalgraph/devtools`](packages/devtools)                     | OpenTelemetry trace viewer               |
+| Package                                                          | Description                                                 |
+| ---------------------------------------------------------------- | ----------------------------------------------------------- |
+| [`signalgraph`](packages/signalgraph)                            | Schema declarations and client generator                    |
+| [`@signalgraph/adapter-rabbitmq`](packages/adapter/rabbitmq)     | RabbitMQ transport                                          |
+| [`@signalgraph/adapter-cloudflare`](packages/adapter/cloudflare) | Cloudflare Queues transport                                 |
+| [`@signalgraph/devtools`](packages/devtools)                     | Trace viewer for Tempo and Cloudflare Workers Observability |
 
 ## License
 

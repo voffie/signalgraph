@@ -57,7 +57,6 @@
     "prepare": "svelte-kit sync || echo ''",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-    "check:integration": "tsc -p tsconfig.integration.json --noEmit",
     "test": "pnpm -w exec vitest run --project @signalgraph/devtools"
   },
   "devDependencies": {

@@ -22,18 +22,8 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
-      - run: pnpm lint
-
-  types:
-    name: Types
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: ./.github/actions/setup
       - run: pnpm check
+      - run: pnpm lint
 
   test:
     name: Build and Test
@@ -49,12 +39,12 @@ jobs:
 
   check:
     name: Check
-    needs: [static, types, test]
+    needs: [static, test]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
       - name: Verify all jobs passed
-        if: needs.static.result != 'success' || needs.types.result != 'success' || needs.test.result != 'success'
+        if: needs.static.result != 'success' || needs.test.result != 'success'
         run: exit 1
